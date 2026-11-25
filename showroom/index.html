@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121316">
+<title>Serra Seminovos · Giro</title>
+<meta name="description" content="Showroom 360° da Serra Seminovos. Gire os carros, veja detalhes e chame no WhatsApp.">
+<meta property="og:title" content="Serra Seminovos · showroom 360°">
+<meta property="og:description" content="Gire os carros com o dedo, veja os detalhes e chame no WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+  /* Layout: a phone-width social-style profile. Header with dealer info and actions, filter chips,
+     text tabs, then a 3-column grid of cars. Tapping a car opens a full-height sheet with the 360° viewer. */
+  :root {
+    --bg: #f5f4f1; --surface: #ffffff; --ink: #15161a; --muted: #6a6d75; --line: #e3e1dc; --soft: #ecebe6;
+    --brand: #ff6a1f; --brand-ink: #ffffff; --ok: #1fa463;
+    --display: "Sora", system-ui, sans-serif;
+    --body: "Manrope", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121316; --surface: #1b1d21; --ink: #f1f1ef; --muted: #9a9ea7; --line: #2a2d33; --soft: #23262b; --brand: #ff7a33; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #121316; --surface: #1b1d21; --ink: #f1f1ef; --muted: #9a9ea7; --line: #2a2d33; --soft: #23262b; --brand: #ff7a33; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+  body.locked { overflow: hidden; }
+  .page { max-width: 560px; margin: 0 auto; padding-bottom: max(24px, env(safe-area-inset-bottom, 0px)); }
+  .demo { background: var(--brand); color: var(--brand-ink); text-align: center; font-size: .74rem; font-weight: 700; padding: 6px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); padding-top: max(6px, env(safe-area-inset-top, 0px)); }
+  .top { display: flex; align-items: center; gap: 10px; padding: 12px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px)); }
+  .mark { font-family: var(--display); font-weight: 800; font-size: 1.1rem; letter-spacing: -.03em; display: flex; align-items: center; gap: 6px; }
+  .mark i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--brand); border-left-color: transparent; display: inline-block; transform: rotate(45deg); }
+  .handle { flex: 1; text-align: center; font-weight: 700; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .iconbtn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+  .iconbtn svg { width: 18px; height: 18px; }
+  .profile { padding: 10px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; align-items: center; gap: 18px; }
+  .avatar { flex: 0 0 auto; width: 84px; height: 84px; border-radius: 50%; padding: 3px; border: 3px solid var(--brand); position: relative; }
+  .avatar span { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(140deg, #2b2f36, #3e434c); color: #fff; font-family: var(--display); font-weight: 800; font-size: 1.5rem; letter-spacing: -.02em; }
+  .avatar b { position: absolute; right: -6px; bottom: -2px; background: var(--brand); color: var(--brand-ink); font: 800 .62rem var(--display); padding: 3px 6px; border-radius: 999px; border: 2px solid var(--bg); }
+  .stats { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
+  .stats strong { display: block; font-family: var(--display); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: .76rem; color: var(--muted); }
+  .who h1 { margin: 0; font-size: 1rem; font-weight: 800; }
+  .who p { margin: 2px 0 0; font-size: .9rem; }
+  .who .loc { color: var(--muted); font-size: .82rem; display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+  .actions { display: grid; grid-template-columns: 1.4fr 1fr 44px; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 .9rem var(--body); padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; text-decoration: none; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .btn svg { width: 17px; height: 17px; flex: 0 0 auto; }
+  .btn:focus-visible, .iconbtn:focus-visible, .chip:focus-visible, .tile:focus-visible, .tab:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 14px max(16px, env(safe-area-inset-right, 0px)) 4px max(16px, env(safe-area-inset-left, 0px)); scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; font: 600 .84rem var(--body); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; border-bottom: 1px solid var(--line); }
+  .tab { background: none; border: 0; color: var(--muted); font: 700 .88rem var(--body); padding: 12px 0; cursor: pointer; position: relative; }
+  .tab[aria-selected="true"] { color: var(--ink); }
+  .tab[aria-selected="true"]::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--brand); }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
+  .tile { position: relative; aspect-ratio: 1; overflow: hidden; background: var(--soft); border: 0; padding: 0; cursor: pointer; display: block; color: inherit; }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile .ph { width: 100%; height: 100%; display: grid; place-items: center; align-content: center; gap: 4px; background: linear-gradient(160deg, var(--soft), var(--line)); color: var(--muted); font-size: .68rem; font-weight: 600; }
+  .tile .ph svg { width: 46%; opacity: .7; }
+  .tile .price { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 7px 6px; background: linear-gradient(transparent, rgba(0,0,0,.72)); color: #fff; text-align: left; font: 700 .74rem var(--body); line-height: 1.2; }
+  .tile .price small { display: block; font-weight: 600; font-size: .64rem; opacity: .85; }
+  .tile .b360 { position: absolute; top: 6px; right: 6px; font: 800 .6rem var(--display); padding: 3px 6px; border-radius: 999px; background: rgba(0,0,0,.6); color: #fff; display: flex; align-items: center; gap: 3px; }
+  .tile .sold { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.45); color: #fff; font: 800 .8rem var(--display); letter-spacing: .12em; }
+  .empty { padding: 40px 20px; text-align: center; color: var(--muted); grid-column: 1 / -1; }
+  .foot { text-align: center; padding: 22px 16px 8px; font-size: .8rem; color: var(--muted); }
+  .foot a { color: var(--brand); font-weight: 700; text-decoration: none; }
+
+  /* detail sheet */
+  .sheet { position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; transform: translateY(100%); transition: transform .28s ease; }
+  .sheet.open { transform: none; }
+  .sheet-inner { max-width: 560px; margin: 0 auto; padding-bottom: 110px; }
+  .sheet-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; background: var(--bg); padding: max(10px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); }
+  .sheet-top b { flex: 1; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stage { position: relative; aspect-ratio: 4 / 3; background: #1a1b1e; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .stage:active { cursor: grabbing; }
+  .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; }
+  .stage img.flip { transform: scaleX(-1); }
+  .stage .hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(0,0,0,.62); color: #fff; font: 700 .78rem var(--body); padding: 7px 12px; border-radius: 999px; display: flex; gap: 6px; align-items: center; transition: opacity .3s; white-space: nowrap; }
+  .stage .deg { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,.6); color: #fff; font: 800 .7rem var(--display); padding: 4px 8px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .ring { height: 4px; background: var(--soft); }
+  .ring i { display: block; height: 100%; background: var(--brand); width: 0; }
+  .stage .nophoto { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px; color: #9a9ea7; font-size: .9rem; background: linear-gradient(160deg, #24262b, #17181b); }
+  .stage .nophoto svg { width: 40%; opacity: .6; }
+  .info { padding: 16px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
+  .info h2 { margin: 0; font-family: var(--display); font-size: 1.3rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+  .bigprice { font-family: var(--display); font-weight: 800; font-size: 1.8rem; letter-spacing: -.02em; line-height: 1; }
+  .bigprice small { display: block; font-family: var(--body); font-size: .82rem; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-top: 6px; }
+  .specs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .specs div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; }
+  .specs small { display: block; color: var(--muted); font-size: .7rem; font-weight: 600; }
+  .specs b { font-size: .9rem; }
+  .shots { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+  .shots::-webkit-scrollbar { display: none; }
+  .shots figure { margin: 0; flex: 0 0 132px; }
+  .shots img { width: 132px; height: 99px; object-fit: cover; border-radius: 10px; display: block; }
+  .shots figcaption { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+  .h3 { margin: 0; font: 800 .74rem var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .perks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .perks li { display: flex; gap: 8px; align-items: flex-start; font-size: .92rem; }
+  .perks li::before { content: "✓"; color: var(--ok); font-weight: 800; }
+  .desc { margin: 0; font-size: .93rem; }
+  .cta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding: 10px max(16px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); transform: translateY(120%); transition: transform .28s ease; }
+  .cta.open { transform: none; }
+  .cta div { max-width: 528px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .cta .btn { padding: 14px; font-size: 1rem; }
+  .wa { background: #1fa463; border-color: #1fa463; color: #fff; }
+  .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 14px; font-weight: 600; font-size: .85rem; max-width: min(92vw, 420px); text-align: center; }
+  @media (prefers-reduced-motion: reduce) { .sheet, .cta { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="demo">Demonstração · loja e preços fictícios</div>
+  <div class="top">
+    <div class="mark" aria-label="Giro"><i aria-hidden="true"></i>giro</div>
+    <div class="handle">serraseminovos</div>
+    <button class="iconbtn" id="shareTop" type="button" aria-label="Compartilhar showroom"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
+  </div>
+
+  <section class="profile">
+    <div class="row">
+      <div class="avatar"><span>SS</span><b>360°</b></div>
+      <div class="stats">
+        <div><strong id="statSale">0</strong><span>à venda</span></div>
+        <div><strong>128</strong><span>vendidos</span></div>
+        <div><strong>4,9★</strong><span>avaliações</span></div>
+      </div>
+    </div>
+    <div class="who">
+      <h1>Serra Seminovos</h1>
+      <p>Seminovos revisados, com garantia de 3 meses.<br>Financiamos em até 60x. Aceitamos seu carro na troca.</p>
+      <div class="loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Caxias do Sul · RS · Seg–Sáb 9h–18h</div>
+    </div>
+    <div class="actions">
+      <a class="btn primary" href="#" data-wa="">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.4-4A8 8 0 1 1 8.5 19z"/><path d="M9 9.5c.3 1.8 1.7 3.6 3.6 4.4l1.3-1.1 1.8.8-.3 1.6c-3.6.4-7.3-3-7.5-6.6l1.6-.4.8 1.8z"/></svg>WhatsApp</a>
+      <a class="btn" href="#" id="mapBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8z"/></svg>Mapa</a>
+      <button class="btn" type="button" id="callBtn" aria-label="Ligar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></button>
+    </div>
+  </section>
+
+  <div class="chips" id="chips" role="group" aria-label="Filtrar carros"></div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabSale" aria-selected="true" type="button">À venda</button>
+    <button class="tab" role="tab" id="tabSold" aria-selected="false" type="button">Vendidos</button>
+  </div>
+  <div class="grid" id="grid" role="tabpanel"></div>
+
+  <p class="foot">Showroom 360° feito com <a href="#" id="makeYours">Giro</a>. Quer um para sua loja?</p>
+</div>
+
+<!-- car detail -->
+<section class="sheet" id="sheet" aria-hidden="true">
+  <div class="sheet-inner">
+    <div class="sheet-top">
+      <button class="iconbtn" id="closeSheet" type="button" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <b id="sheetTitle"></b>
+      <button class="iconbtn" id="shareCar" type="button" aria-label="Compartilhar este carro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
+    </div>
+    <div class="stage" id="stage" aria-label="Visualização 360°. Arraste para girar o carro."></div>
+    <div class="ring" aria-hidden="true"><i id="ringFill"></i></div>
+    <div class="info" id="info"></div>
+  </div>
+</section>
+<div class="cta" id="cta"><div>
+  <a class="btn wa" href="#" id="waCar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.4-4A8 8 0 1 1 8.5 19z"/></svg>Tenho interesse</a>
+  <button class="btn" type="button" id="callCar">Ligar</button>
+</div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  const km = n => n.toLocaleString('pt-BR') + ' km';
+
+  // demo dealer (in the real product this comes from the dealer's panel)
+  const DEALER = { whatsapp: '5554999990000', name: 'Serra Seminovos' };
+  const IMG = '../car/img/';
+  // the walk around the car, in order; two corners are mirrored to close the circle
+  const SPIN = [
+    { src: 'front.jpg' }, { src: 'front_left.jpg' }, { src: 'left_side.jpg' }, { src: 'rear_right.jpg', flip: true },
+    { src: 'rear.jpg' }, { src: 'rear_right.jpg' }, { src: 'right_side.jpg' }, { src: 'front_left.jpg', flip: true },
+  ];
+  const CARS = [
+    { id: 'sed16', title: 'Sedã 1.6 Completo', year: 2017, price: 58900, km: 84213, gear: 'Automático', fuel: 'Flex', color: 'Vermelho', body: 'Sedã', cover: 'front_left.jpg', spin: SPIN,
+      shots: [['interior.jpg', 'Interior'], ['dash.jpg', 'Painel'], ['engine.jpg', 'Motor'], ['boot.jpg', 'Porta-malas'], ['tyre_front.jpg', 'Pneus']],
+      perks: ['Único dono', 'Revisões em dia na concessionária', 'IPVA 2026 pago', 'Pneus com 70% de vida'],
+      desc: 'Carro muito conservado, sem detalhes de lataria. Ar-condicionado, direção elétrica, multimídia com câmera de ré. Laudo cautelar aprovado.' },
+    { id: 'hat10', title: 'Hatch 1.0 Flex', year: 2020, price: 49900, km: 41020, gear: 'Manual', fuel: 'Flex', color: 'Prata', body: 'Hatch' },
+    { id: 'suv20', title: 'SUV 2.0 Automático', year: 2019, price: 104900, km: 67300, gear: 'Automático', fuel: 'Flex', color: 'Branco', body: 'SUV' },
+    { id: 'pic28', title: 'Picape 2.8 Diesel 4x4', year: 2018, price: 179900, km: 112400, gear: 'Automático', fuel: 'Diesel', color: 'Preto', body: 'Picape' },
+    { id: 'sed20', title: 'Sedã 2.0 Premium', year: 2021, price: 119900, km: 38900, gear: 'Automático', fuel: 'Flex', color: 'Cinza', body: 'Sedã' },
+    { id: 'hat16', title: 'Hatch 1.6 Completo', year: 2016, price: 42900, km: 98700, gear: 'Manual', fuel: 'Flex', color: 'Azul', body: 'Hatch' },
+    { id: 'suv13', title: 'SUV Compacto 1.3 Turbo', year: 2022, price: 112900, km: 29800, gear: 'Automático', fuel: 'Flex', color: 'Vermelho', body: 'SUV' },
+    { id: 'sed14', title: 'Sedã 1.4 Completo', year: 2015, price: 39900, km: 121000, gear: 'Manual', fuel: 'Flex', color: 'Prata', body: 'Sedã' },
+    { id: 'hat10b', title: 'Hatch 1.0', year: 2014, price: 29900, km: 134500, gear: 'Manual', fuel: 'Flex', color: 'Branco', body: 'Hatch', sold: true },
+    { id: 'pic20', title: 'Picape 2.0 Cabine Dupla', year: 2017, price: 98900, km: 140200, gear: 'Manual', fuel: 'Diesel', color: 'Prata', body: 'Picape', sold: true },
+  ];
+  const CAR_ICON = '<svg viewBox="0 0 100 50" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M6 38V28q1-5 8-6l12-2 10-9q3-3 8-3h18q5 0 8 3l8 8 10 2q6 1 6 7v10z"/><circle cx="26" cy="38" r="7" fill="currentColor"/><circle cx="76" cy="38" r="7" fill="currentColor"/></svg>';
+
+  // ---------- grid + filters ----------
+  const FILTERS = [['Todos', () => true], ['Sedã', c => c.body === 'Sedã'], ['Hatch', c => c.body === 'Hatch'], ['SUV', c => c.body === 'SUV'], ['Picape', c => c.body === 'Picape'], ['Até R$ 60 mil', c => c.price <= 60000], ['Automático', c => c.gear === 'Automático']];
+  let filter = 0, tab = 'sale';
+  $('chips').innerHTML = FILTERS.map(([t], i) => `<button class="chip" type="button" data-f="${i}" aria-pressed="${i === 0}">${t}</button>`).join('');
+  $('chips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; filter = +b.dataset.f; $('chips').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b)); renderGrid(); });
+  $('tabSale').onclick = () => setTab('sale'); $('tabSold').onclick = () => setTab('sold');
+  function setTab(t) { tab = t; $('tabSale').setAttribute('aria-selected', t === 'sale'); $('tabSold').setAttribute('aria-selected', t === 'sold'); renderGrid(); }
+
+  function renderGrid() {
+    const list = CARS.filter(c => (tab === 'sold') === !!c.sold).filter(FILTERS[filter][1]);
+    $('statSale').textContent = CARS.filter(c => !c.sold).length;
+    $('grid').innerHTML = list.length ? list.map(c => `
+      <button class="tile" type="button" data-car="${c.id}" aria-label="${esc(c.title)} ${c.year}, ${brl(c.price)}">
+        ${c.cover ? `<img src="${IMG + c.cover}" alt="" loading="lazy">` : `<span class="ph">${CAR_ICON}Fotos em breve</span>`}
+        ${c.spin ? '<span class="b360">↻ 360°</span>' : ''}
+        <span class="price">${brl(c.price)}<small>${c.year} · ${km(c.km)}</small></span>
+        ${c.sold ? '<span class="sold">VENDIDO</span>' : ''}
+      </button>`).join('') : '<p class="empty">Nenhum carro nesse filtro.</p>';
+  }
+  $('grid').addEventListener('click', e => { const t = e.target.closest('[data-car]'); if (t) openCar(t.dataset.car); });
+
+  // ---------- detail sheet ----------
+  let current = null;
+  function openCar(id, push = true) {
+    current = CARS.find(c => c.id === id); if (!current) return;
+    const c = current;
+    $('sheetTitle').textContent = `${c.title} ${c.year}`;
+    $('info').innerHTML = `
+      <div><h2>${esc(c.title)} ${c.year}</h2></div>
+      <div class="bigprice">${brl(c.price)}<small>ou ~${brl(Math.round(c.price * 0.8 * 0.0235))}/mês em 60x com 20% de entrada (simulação)</small></div>
+      <div class="specs">
+        <div><small>Ano</small><b>${c.year}</b></div><div><small>Km</small><b>${km(c.km)}</b></div><div><small>Câmbio</small><b>${esc(c.gear)}</b></div>
+        <div><small>Combustível</small><b>${esc(c.fuel)}</b></div><div><small>Cor</small><b>${esc(c.color)}</b></div><div><small>Carroceria</small><b>${esc(c.body)}</b></div>
+      </div>
+      ${c.shots ? `<p class="h3">Detalhes</p><div class="shots">${c.shots.map(([s, t]) => `<figure><img src="${IMG + s}" alt="${esc(t)}" loading="lazy"><figcaption>${esc(t)}</figcaption></figure>`).join('')}</div>` : ''}
+      ${c.perks ? `<p class="h3">Destaques</p><ul class="perks">${c.perks.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+      <p class="h3">Sobre o carro</p><p class="desc">${esc(c.desc || 'A loja está preparando as fotos 360° deste carro. Chame no WhatsApp para receber fotos e vídeo agora.')}</p>`;
+    buildStage(c);
+    $('sheet').classList.add('open'); $('sheet').setAttribute('aria-hidden', 'false'); $('sheet').scrollTop = 0;
+    $('cta').classList.add('open'); document.body.classList.add('locked');
+    $('waCar').textContent = c.sold ? 'Avise-me de um parecido' : 'Tenho interesse';
+    if (push) history.pushState({ car: id }, '', '#' + id);
+  }
+  function closeCar(pop = false) {
+    $('sheet').classList.remove('open'); $('sheet').setAttribute('aria-hidden', 'true'); $('cta').classList.remove('open'); document.body.classList.remove('locked');
+    stopSpin(); current = null;
+    if (!pop && location.hash) history.back();
+  }
+  $('closeSheet').onclick = () => closeCar();
+  addEventListener('popstate', () => { const id = location.hash.slice(1); if (id && CARS.some(c => c.id === id)) openCar(id, false); else if (current) closeCar(true); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && current) closeCar(); if (current && current.spin && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { userTouched(); pos += e.key === 'ArrowRight' ? .5 : -.5; drawSpin(); } });
+
+  // ---------- 360° viewer: drag to turn, frames blend into each other ----------
+  let frames = [], pos = 0, raf = 0, auto = true, dragX = null, lastT = 0;
+  function buildStage(c) {
+    stopSpin();
+    const st = $('stage');
+    if (!c.spin) { st.innerHTML = `<div class="nophoto">${CAR_ICON}Fotos 360° em breve</div>`; $('ringFill').style.width = '0'; return; }
+    st.innerHTML = c.spin.map(f => `<img src="${IMG + f.src}" alt=""${f.flip ? ' class="flip"' : ''} draggable="false">`).join('') +
+      '<span class="deg" id="deg">0°</span><span class="hint" id="hint">↔ Arraste para girar</span>';
+    frames = [...st.querySelectorAll('img')]; pos = 0; auto = true; lastT = 0;
+    drawSpin(); raf = requestAnimationFrame(tick);
+  }
+  function drawSpin() {
+    const n = frames.length; if (!n) return;
+    const p = ((pos % n) + n) % n, i = Math.floor(p), f = p - i, j = (i + 1) % n;
+    // blend only in a short window between frames, so each angle shows cleanly most of the time
+    const b = Math.min(1, Math.max(0, (f - .4) / .2));
+    frames.forEach((im, k) => { im.style.opacity = k === i ? 1 : k === j ? b : 0; });
+    const deg = Math.round(p / n * 360);
+    const d = $('deg'); if (d) d.textContent = deg + '°';
+    $('ringFill').style.width = (p / n * 100) + '%';
+  }
+  function tick(t) {
+    if (auto) { if (lastT) pos += (t - lastT) / 1000 * 0.9; drawSpin(); }
+    lastT = t; raf = requestAnimationFrame(tick);
+  }
+  function stopSpin() { cancelAnimationFrame(raf); raf = 0; frames = []; }
+  function userTouched() { if (!auto) return; auto = false; const h = $('hint'); if (h) h.style.opacity = '0'; }
+  const stage = $('stage');
+  stage.addEventListener('pointerdown', e => { if (!frames.length) return; userTouched(); dragX = e.clientX; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointermove', e => {
+    if (dragX == null) return;
+    const w = stage.getBoundingClientRect().width, dx = e.clientX - dragX; dragX = e.clientX;
+    pos -= dx / w * frames.length * 0.9;   // one full screen-width drag ≈ almost one turn
+    drawSpin();
+  });
+  const endDrag = () => { dragX = null; };
+  stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+
+  // ---------- contact (demo: explain instead of opening a fake number) ----------
+  function wa(text) {
+    const url = `https://wa.me/${DEALER.whatsapp}?text=${encodeURIComponent(text)}`;
+    toast(`Na versão real, abre o WhatsApp da loja com a mensagem: “${text}”`);
+    return url;
+  }
+  document.querySelector('[data-wa]').addEventListener('click', e => { e.preventDefault(); wa(`Olá, ${DEALER.name}! Vi o showroom de vocês e quero mais informações.`); });
+  $('waCar').addEventListener('click', e => {
+    e.preventDefault(); if (!current) return;
+    const c = current;
+    wa(c.sold ? `Olá! Vi o ${c.title} ${c.year} (vendido). Me avisem quando chegar um parecido.` : `Olá! Tenho interesse no ${c.title} ${c.year} de ${brl(c.price)} (${km(c.km)}). Ainda está disponível?`);
+  });
+  $('callBtn').onclick = $('callCar').onclick = () => toast('Na versão real, liga direto para a loja.');
+  $('mapBtn').onclick = e => { e.preventDefault(); toast('Na versão real, abre o mapa com o endereço da loja.'); };
+  $('makeYours').onclick = e => { e.preventDefault(); toast('Aqui entra a página para lojistas criarem o próprio showroom.'); };
+  async function share(text) {
+    const url = location.href;
+    if (navigator.share) { try { await navigator.share({ title: DEALER.name, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); toast('Link copiado.'); } catch (e) { toast(url); }
+  }
+  $('shareTop').onclick = () => share('Olha o showroom 360° da Serra Seminovos');
+  $('shareCar').onclick = () => current && share(`${current.title} ${current.year} por ${brl(current.price)}: gire o carro em 360°`);
+
+  function toast(t) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3800); }
+
+  renderGrid();
+  const start = location.hash.slice(1);
+  if (start && CARS.some(c => c.id === start)) openCar(start, false);
+})();
+</script>
+</body>
+</html>
