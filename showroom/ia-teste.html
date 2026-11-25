@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121316">
+<title>Teste 360° por IA · Giro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+  /* Layout: one column. The spin viewer on top, then what was tested and what it cost. */
+  :root {
+    --bg: #f5f4f1; --surface: #ffffff; --ink: #15161a; --muted: #6a6d75; --line: #e3e1dc; --soft: #ecebe6;
+    --brand: #ff6a1f; --ok: #1fa463; --warn: #c98a12;
+    --display: "Sora", system-ui, sans-serif; --body: "Manrope", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121316; --surface: #1b1d21; --ink: #f1f1ef; --muted: #9a9ea7; --line: #2a2d33; --soft: #23262b; --brand: #ff7a33; --warn: #f2bd45; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #121316; --surface: #1b1d21; --ink: #f1f1ef; --muted: #9a9ea7; --line: #2a2d33; --soft: #23262b; --brand: #ff7a33; --warn: #f2bd45; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+  main { max-width: 560px; margin: 0 auto; padding: max(14px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(28px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
+  a.back { color: var(--muted); text-decoration: none; font-weight: 600; font-size: .9rem; }
+  h1 { margin: 0; font-family: var(--display); font-size: 1.5rem; line-height: 1.15; letter-spacing: -.02em; }
+  .lede { margin: 0; color: var(--muted); }
+  .stage { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #1a1b1e; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; pointer-events: none; }
+  .stage img.on { opacity: 1; }
+  .tag { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,.62); color: #fff; font: 700 .72rem var(--body); padding: 5px 9px; border-radius: 999px; }
+  .hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); background: rgba(0,0,0,.62); color: #fff; font: 700 .78rem var(--body); padding: 7px 12px; border-radius: 999px; white-space: nowrap; transition: opacity .3s; }
+  input[type=range] { width: 100%; accent-color: var(--brand); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .card h2 { margin: 0; font: 800 .78rem var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  td { padding: 7px 4px; border-bottom: 1px dashed var(--line); vertical-align: top; }
+  td:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ok { color: var(--ok); font-weight: 700; } .bad { color: var(--muted); font-weight: 700; }
+  ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+  .warn { border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); background: color-mix(in srgb, var(--warn) 10%, var(--surface)); }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">‹ Voltar ao showroom</a>
+  <h1>Teste: 360° gerado por IA a partir de 1 foto</h1>
+  <p class="lede">Uma única foto do sedã vermelho virou este giro. Arraste para os lados.</p>
+
+  <div class="stage" id="stage" aria-label="Giro gerado por IA. Arraste para girar.">
+    <span class="tag">Gerado por IA · imagem ilustrativa</span>
+    <span class="hint" id="hint">↔ Arraste para girar</span>
+  </div>
+  <input type="range" id="scrub" min="0" max="36" value="0" aria-label="Ângulo">
+
+  <div class="card">
+    <h2>O que testamos</h2>
+    <table>
+      <tr><td>Wan 2.2 Ultra-Fast, foto inicial = final</td><td><span class="bad">quase parado</span> · US$ 0,05</td></tr>
+      <tr><td>Wan 2.2 Ultra-Fast, só foto inicial</td><td><span class="bad">gira pouco</span> · US$ 0,05</td></tr>
+      <tr><td><b>Seedance 1 Pro Fast</b> (este vídeo)</td><td><span class="ok">meia volta</span> · US$ 0,06</td></tr>
+    </table>
+  </div>
+
+  <div class="card warn">
+    <h2>Atenção</h2>
+    <ul>
+      <li>Em 5 segundos o Seedance deu <b>meia volta</b> (frente → lateral → traseira). Com 10 segundos deve completar a volta.</li>
+      <li>A <b>traseira foi inventada pela IA</b>: a foto original só mostrava a frente. Num carro usado, isso precisa do selo “gerado por IA”.</li>
+      <li>Resolução 480p a partir de uma foto pequena. Com uma foto maior, o resultado melhora.</li>
+    </ul>
+  </div>
+</main>
+<script>
+(() => {
+  const stage = document.getElementById('stage'), scrub = document.getElementById('scrub'), hint = document.getElementById('hint');
+  const N = 37, frames = [];
+  for (let i = 1; i <= N; i++) {
+    const im = new Image(); im.src = `ia/seedance-test/f${String(i).padStart(2, '0')}.jpg`; im.alt = ''; im.draggable = false;
+    stage.insertBefore(im, hint); frames.push(im);
+  }
+  // half an orbit: drag scrubs back and forth along the arc instead of wrapping around
+  let pos = 0, auto = true, dir = 1, last = 0, dragX = null;
+  const show = () => { const k = Math.round(pos); frames.forEach((im, i) => im.classList.toggle('on', i === k)); scrub.value = k; };
+  const stop = () => { if (auto) { auto = false; hint.style.opacity = '0'; } };
+  function tick(t) {
+    if (auto && last) { pos += dir * (t - last) / 1000 * 9; if (pos >= N - 1) { pos = N - 1; dir = -1; } if (pos <= 0) { pos = 0; dir = 1; } show(); }
+    last = t; requestAnimationFrame(tick);
+  }
+  stage.addEventListener('pointerdown', e => { stop(); dragX = e.clientX; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointermove', e => { if (dragX == null) return; const w = stage.getBoundingClientRect().width; pos = Math.min(N - 1, Math.max(0, pos - (e.clientX - dragX) / w * N * 1.2)); dragX = e.clientX; show(); });
+  ['pointerup', 'pointercancel'].forEach(ev => stage.addEventListener(ev, () => { dragX = null; }));
+  scrub.addEventListener('input', () => { stop(); pos = +scrub.value; show(); });
+  show(); requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
