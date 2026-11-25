@@ -43,28 +43,30 @@
 <main>
   <a class="back" href="index.html">‹ Voltar ao showroom</a>
   <h1>Teste: 360° gerado por IA a partir de 1 foto</h1>
-  <p class="lede">Uma única foto do sedã vermelho virou este giro. Arraste para os lados.</p>
+  <p class="lede">Uma única foto do sedã vermelho virou esta volta completa. Arraste para os lados.</p>
 
   <div class="stage" id="stage" aria-label="Giro gerado por IA. Arraste para girar.">
     <span class="tag">Gerado por IA · imagem ilustrativa</span>
     <span class="hint" id="hint">↔ Arraste para girar</span>
   </div>
-  <input type="range" id="scrub" min="0" max="36" value="0" aria-label="Ângulo">
+  <input type="range" id="scrub" min="0" max="79" value="0" aria-label="Ângulo">
 
   <div class="card">
     <h2>O que testamos</h2>
     <table>
       <tr><td>Wan 2.2 Ultra-Fast, foto inicial = final</td><td><span class="bad">quase parado</span> · US$ 0,05</td></tr>
       <tr><td>Wan 2.2 Ultra-Fast, só foto inicial</td><td><span class="bad">gira pouco</span> · US$ 0,05</td></tr>
-      <tr><td><b>Seedance 1 Pro Fast</b> (este vídeo)</td><td><span class="ok">meia volta</span> · US$ 0,06</td></tr>
+      <tr><td><b>Seedance 1 Pro Fast</b>, 5 s</td><td><span class="ok">lado esquerdo</span> · US$ 0,06</td></tr>
+      <tr><td><b>Seedance 1 Pro Fast</b>, 10 s</td><td><span class="ok">frente + lado direito</span> · US$ 0,12</td></tr>
     </table>
+    <p class="lede" style="font-size:.88rem">Este giro junta os dois vídeos do Seedance: um cobre o lado esquerdo, o outro a frente e o lado direito. Juntos fecham a volta completa.</p>
   </div>
 
   <div class="card warn">
     <h2>Atenção</h2>
     <ul>
-      <li>Em 5 segundos o Seedance deu <b>meia volta</b> (frente → lateral → traseira). Com 10 segundos deve completar a volta.</li>
-      <li>A <b>traseira foi inventada pela IA</b>: a foto original só mostrava a frente. Num carro usado, isso precisa do selo “gerado por IA”.</li>
+      <li>Só a <b>frente-esquerda é real</b>: era a única foto. Laterais e <b>traseira foram inventadas pela IA</b>. Num carro usado, isso precisa do selo “gerado por IA”.</li>
+      <li>Na emenda dos dois vídeos (na traseira) pode haver um pequeno salto, porque cada vídeo inventou a traseira do seu jeito.</li>
       <li>Resolução 480p a partir de uma foto pequena. Com uma foto maior, o resultado melhora.</li>
     </ul>
   </div>
@@ -72,21 +74,23 @@
 <script>
 (() => {
   const stage = document.getElementById('stage'), scrub = document.getElementById('scrub'), hint = document.getElementById('hint');
-  const N = 37, frames = [];
+  const N = 80, frames = [];
   for (let i = 1; i <= N; i++) {
-    const im = new Image(); im.src = `ia/seedance-test/f${String(i).padStart(2, '0')}.jpg`; im.alt = ''; im.draggable = false;
+    const im = new Image(); im.src = `ia/loop/f${String(i).padStart(2, '0')}.jpg`; im.alt = ''; im.draggable = false;
     stage.insertBefore(im, hint); frames.push(im);
   }
-  // half an orbit: drag scrubs back and forth along the arc instead of wrapping around
-  let pos = 0, auto = true, dir = 1, last = 0, dragX = null;
-  const show = () => { const k = Math.round(pos); frames.forEach((im, i) => im.classList.toggle('on', i === k)); scrub.value = k; };
+  scrub.max = N - 1;
+  // a full loop: the two AI clips joined, so dragging wraps around the car
+  let pos = 0, auto = true, last = 0, dragX = null;
+  const wrap = v => ((v % N) + N) % N;
+  const show = () => { const k = Math.round(wrap(pos)) % N; frames.forEach((im, i) => im.classList.toggle('on', i === k)); scrub.value = k; };
   const stop = () => { if (auto) { auto = false; hint.style.opacity = '0'; } };
   function tick(t) {
-    if (auto && last) { pos += dir * (t - last) / 1000 * 9; if (pos >= N - 1) { pos = N - 1; dir = -1; } if (pos <= 0) { pos = 0; dir = 1; } show(); }
+    if (auto && last) { pos += (t - last) / 1000 * 12; show(); }
     last = t; requestAnimationFrame(tick);
   }
   stage.addEventListener('pointerdown', e => { stop(); dragX = e.clientX; stage.setPointerCapture(e.pointerId); });
-  stage.addEventListener('pointermove', e => { if (dragX == null) return; const w = stage.getBoundingClientRect().width; pos = Math.min(N - 1, Math.max(0, pos - (e.clientX - dragX) / w * N * 1.2)); dragX = e.clientX; show(); });
+  stage.addEventListener('pointermove', e => { if (dragX == null) return; const w = stage.getBoundingClientRect().width; pos -= (e.clientX - dragX) / w * N * .9; dragX = e.clientX; show(); });
   ['pointerup', 'pointercancel'].forEach(ev => stage.addEventListener(ev, () => { dragX = null; }));
   scrub.addEventListener('input', () => { stop(); pos = +scrub.value; show(); });
   show(); requestAnimationFrame(tick);
