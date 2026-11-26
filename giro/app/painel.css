@@ -1,0 +1,75 @@
+/* Giro dealer panel */
+/* Layout: phone-first admin. Top bar with "see my showroom", two tabs (Carros / Loja);
+     the car editor opens as a full screen with photos first, then details, and a pinned save bar. */
+  :root {
+    --bg: #f5f4f1; --surface: #ffffff; --ink: #15161a; --muted: #6a6d75; --line: #e3e1dc; --soft: #ecebe6;
+    --brand: #ff6a1f; --brand-ink: #ffffff; --ok: #1fa463; --bad: #d33a2c;
+    --display: "Sora", system-ui, sans-serif; --body: "Manrope", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121316; --surface: #1b1d21; --ink: #f1f1ef; --muted: #9a9ea7; --line: #2a2d33; --soft: #23262b; --brand: #ff7a33; --bad: #ff6a5c; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #121316; --surface: #1b1d21; --ink: #f1f1ef; --muted: #9a9ea7; --line: #2a2d33; --soft: #23262b; --brand: #ff7a33; --bad: #ff6a5c; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 120px max(16px, env(safe-area-inset-left, 0px)); }
+  header { position: sticky; top: 0; z-index: 10; background: var(--bg); display: flex; align-items: center; gap: 10px; padding: max(12px, env(safe-area-inset-top, 0px)) 0 10px; }
+  .mark { font-family: var(--display); font-weight: 800; font-size: 1.15rem; letter-spacing: -.03em; display: flex; align-items: center; gap: 6px; }
+  .mark i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--brand); border-left-color: transparent; display: inline-block; transform: rotate(45deg); }
+  .mark small { font: 600 .78rem var(--body); color: var(--muted); letter-spacing: 0; }
+  .sp { flex: 1; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 .9rem var(--body); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; text-decoration: none; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .btn.danger { color: var(--bad); }
+  .btn.block { width: 100%; padding: 14px; font-size: 1rem; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .tab:focus-visible, .ph button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .tab { background: none; border: 0; color: var(--muted); font: 700 .92rem var(--body); padding: 12px 0; cursor: pointer; position: relative; }
+  .tab[aria-selected="true"] { color: var(--ink); }
+  .tab[aria-selected="true"]::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--brand); }
+  h1 { font-family: var(--display); font-size: 1.35rem; margin: 0; letter-spacing: -.02em; }
+  .muted { color: var(--muted); font-size: .86rem; margin: 0; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .car { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px; cursor: pointer; text-align: left; color: inherit; font: inherit; width: 100%; }
+  .car img, .car .noimg { width: 84px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--soft); display: grid; place-items: center; color: var(--muted); font-size: .7rem; }
+  .car b { display: block; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .car small { color: var(--muted); font-size: .8rem; }
+  .pill { font: 700 .7rem var(--body); padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 16%, var(--surface)); color: var(--ok); white-space: nowrap; }
+  .pill.sold { background: var(--soft); color: var(--muted); }
+  .empty { text-align: center; padding: 36px 16px; border: 1.5px dashed var(--line); border-radius: 16px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .empty b { font-family: var(--display); font-size: 1.05rem; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .card h2 { margin: 0; font: 800 .76rem var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  label.f { display: flex; flex-direction: column; gap: 5px; font-size: .8rem; font-weight: 700; color: var(--muted); min-width: 0; }
+  label.f span.opt { font-weight: 500; }
+  input, select, textarea { font: 600 1rem var(--body); color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 11px; padding: 11px 12px; width: 100%; min-width: 0; }
+  textarea { resize: vertical; min-height: 84px; font-weight: 500; line-height: 1.45; }
+  input[aria-invalid="true"] { border-color: var(--bad); }
+  .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 420px) { .row3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .toggle { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .toggle input { width: 22px; height: 22px; accent-color: var(--brand); }
+  /* photos */
+  .photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 520px) { .photos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ph { position: relative; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--soft); }
+  .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph .cover { position: absolute; top: 5px; left: 5px; background: var(--brand); color: var(--brand-ink); font: 800 .62rem var(--display); padding: 3px 7px; border-radius: 999px; }
+  .ph .tools { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 4px; background: linear-gradient(transparent, rgba(0,0,0,.6)); }
+  .ph button { min-width: 32px; height: 32px; border-radius: 9px; border: 0; background: rgba(0,0,0,.55); color: #fff; font: 700 .9rem var(--body); cursor: pointer; padding: 0 6px; }
+  .ph button:disabled { opacity: .3; }
+  .add { aspect-ratio: 4 / 3; border-radius: 10px; border: 1.5px dashed var(--line); display: grid; place-items: center; align-content: center; gap: 2px; color: var(--muted); font-weight: 700; font-size: .82rem; cursor: pointer; position: relative; text-align: center; }
+  .add b { font-size: 1.5rem; line-height: 1; color: var(--brand); }
+  .add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .tips { margin: 0; padding-left: 18px; font-size: .82rem; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+  /* editor screen */
+  .editor { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; }
+  .editor .wrap { padding-bottom: 130px; }
+  .savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding: 10px max(16px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .savebar div { max-width: 608px; margin: 0 auto; display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+  .err { color: var(--bad); font-size: .86rem; font-weight: 700; margin: 0; }
+  .busy { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45); display: grid; place-items: center; color: #fff; font-weight: 700; }
+  .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: .88rem; max-width: min(92vw, 420px); text-align: center; }
+  .note { font-size: .8rem; color: var(--muted); text-align: center; margin: 18px 0 0; }

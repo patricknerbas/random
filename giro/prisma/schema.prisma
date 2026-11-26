@@ -1,0 +1,57 @@
+// Giro: dealers (stores), their cars and the cars' photos.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // Supabase pooled connection (port 6543), used by the app
+  directUrl = env("DIRECT_URL")   // Supabase direct connection (port 5432), used by migrations
+}
+
+model Dealer {
+  id        String   @id @default(cuid())
+  userId    String   @unique // Supabase Auth user id
+  handle    String   @unique // the public link: /autoprime
+  name      String
+  bio       String?
+  city      String?
+  hours     String?
+  whatsapp  String? // digits with country code, e.g. 5551988887777
+  address   String?
+  cars      Car[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Car {
+  id          String   @id @default(cuid())
+  dealerId    String
+  dealer      Dealer   @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  title       String
+  price       Int // whole reais
+  year        Int?
+  km          Int?
+  gear        String?
+  fuel        String?
+  body        String?
+  color       String?
+  perks       String[]
+  description String?
+  sold        Boolean  @default(false)
+  photos      Photo[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([dealerId, sold])
+}
+
+model Photo {
+  id       String @id @default(cuid())
+  carId    String
+  car      Car    @relation(fields: [carId], references: [id], onDelete: Cascade)
+  path     String // object path in the Supabase Storage bucket "car-photos"
+  position Int // 0 = cover
+
+  @@index([carId, position])
+}
