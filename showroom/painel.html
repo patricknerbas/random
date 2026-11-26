@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121316">
+<title>Painel da loja · Giro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+  /* Layout: phone-first admin. Top bar with "see my showroom", two tabs (Carros / Loja);
+     the car editor opens as a full screen with photos first, then details, and a pinned save bar. */
+  :root {
+    --bg: #f5f4f1; --surface: #ffffff; --ink: #15161a; --muted: #6a6d75; --line: #e3e1dc; --soft: #ecebe6;
+    --brand: #ff6a1f; --brand-ink: #ffffff; --ok: #1fa463; --bad: #d33a2c;
+    --display: "Sora", system-ui, sans-serif; --body: "Manrope", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #121316; --surface: #1b1d21; --ink: #f1f1ef; --muted: #9a9ea7; --line: #2a2d33; --soft: #23262b; --brand: #ff7a33; --bad: #ff6a5c; color-scheme: dark; } }
+  :root[data-theme="dark"] { --bg: #121316; --surface: #1b1d21; --ink: #f1f1ef; --muted: #9a9ea7; --line: #2a2d33; --soft: #23262b; --brand: #ff7a33; --bad: #ff6a5c; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 120px max(16px, env(safe-area-inset-left, 0px)); }
+  header { position: sticky; top: 0; z-index: 10; background: var(--bg); display: flex; align-items: center; gap: 10px; padding: max(12px, env(safe-area-inset-top, 0px)) 0 10px; }
+  .mark { font-family: var(--display); font-weight: 800; font-size: 1.15rem; letter-spacing: -.03em; display: flex; align-items: center; gap: 6px; }
+  .mark i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--brand); border-left-color: transparent; display: inline-block; transform: rotate(45deg); }
+  .mark small { font: 600 .78rem var(--body); color: var(--muted); letter-spacing: 0; }
+  .sp { flex: 1; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 700 .9rem var(--body); padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; text-decoration: none; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .btn.danger { color: var(--bad); }
+  .btn.block { width: 100%; padding: 14px; font-size: 1rem; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .tab:focus-visible, .ph button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+  .tab { background: none; border: 0; color: var(--muted); font: 700 .92rem var(--body); padding: 12px 0; cursor: pointer; position: relative; }
+  .tab[aria-selected="true"] { color: var(--ink); }
+  .tab[aria-selected="true"]::after { content: ""; position: absolute; left: 30%; right: 30%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--brand); }
+  h1 { font-family: var(--display); font-size: 1.35rem; margin: 0; letter-spacing: -.02em; }
+  .muted { color: var(--muted); font-size: .86rem; margin: 0; }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .car { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px; cursor: pointer; text-align: left; color: inherit; font: inherit; width: 100%; }
+  .car img, .car .noimg { width: 84px; height: 64px; border-radius: 10px; object-fit: cover; background: var(--soft); display: grid; place-items: center; color: var(--muted); font-size: .7rem; }
+  .car b { display: block; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .car small { color: var(--muted); font-size: .8rem; }
+  .pill { font: 700 .7rem var(--body); padding: 4px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 16%, var(--surface)); color: var(--ok); white-space: nowrap; }
+  .pill.sold { background: var(--soft); color: var(--muted); }
+  .empty { text-align: center; padding: 36px 16px; border: 1.5px dashed var(--line); border-radius: 16px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .empty b { font-family: var(--display); font-size: 1.05rem; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .card h2 { margin: 0; font: 800 .76rem var(--display); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  label.f { display: flex; flex-direction: column; gap: 5px; font-size: .8rem; font-weight: 700; color: var(--muted); min-width: 0; }
+  label.f span.opt { font-weight: 500; }
+  input, select, textarea { font: 600 1rem var(--body); color: var(--ink); background: var(--bg); border: 1.5px solid var(--line); border-radius: 11px; padding: 11px 12px; width: 100%; min-width: 0; }
+  textarea { resize: vertical; min-height: 84px; font-weight: 500; line-height: 1.45; }
+  input[aria-invalid="true"] { border-color: var(--bad); }
+  .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 420px) { .row3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .toggle { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+  .toggle input { width: 22px; height: 22px; accent-color: var(--brand); }
+  /* photos */
+  .photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 520px) { .photos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ph { position: relative; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: var(--soft); }
+  .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ph .cover { position: absolute; top: 5px; left: 5px; background: var(--brand); color: var(--brand-ink); font: 800 .62rem var(--display); padding: 3px 7px; border-radius: 999px; }
+  .ph .tools { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; padding: 4px; background: linear-gradient(transparent, rgba(0,0,0,.6)); }
+  .ph button { min-width: 32px; height: 32px; border-radius: 9px; border: 0; background: rgba(0,0,0,.55); color: #fff; font: 700 .9rem var(--body); cursor: pointer; padding: 0 6px; }
+  .ph button:disabled { opacity: .3; }
+  .add { aspect-ratio: 4 / 3; border-radius: 10px; border: 1.5px dashed var(--line); display: grid; place-items: center; align-content: center; gap: 2px; color: var(--muted); font-weight: 700; font-size: .82rem; cursor: pointer; position: relative; text-align: center; }
+  .add b { font-size: 1.5rem; line-height: 1; color: var(--brand); }
+  .add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .tips { margin: 0; padding-left: 18px; font-size: .82rem; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+  /* editor screen */
+  .editor { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; }
+  .editor .wrap { padding-bottom: 130px; }
+  .savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding: 10px max(16px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .savebar div { max-width: 608px; margin: 0 auto; display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+  .err { color: var(--bad); font-size: .86rem; font-weight: 700; margin: 0; }
+  .busy { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45); display: grid; place-items: center; color: #fff; font-weight: 700; }
+  .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: .88rem; max-width: min(92vw, 420px); text-align: center; }
+  .note { font-size: .8rem; color: var(--muted); text-align: center; margin: 18px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark"><i aria-hidden="true"></i>giro <small>painel</small></div>
+    <span class="sp"></span>
+    <a class="btn primary" href="index.html?minha">Ver minha vitrine</a>
+  </header>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabCars" aria-selected="true" type="button">Carros</button>
+    <button class="tab" role="tab" id="tabStore" aria-selected="false" type="button">Loja</button>
+  </div>
+
+  <!-- cars -->
+  <section id="carsView">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <div style="flex:1"><h1>Seus carros</h1><p class="muted" id="carsCount"></p></div>
+      <button class="btn primary" type="button" id="addCar">+ Carro</button>
+    </div>
+    <div class="list" id="carList"></div>
+  </section>
+
+  <!-- store -->
+  <section id="storeView" hidden>
+    <form class="card" id="storeForm" novalidate>
+      <h2>Sua loja</h2>
+      <label class="f" for="sName">Nome da loja<input id="sName" required maxlength="40" placeholder="Ex.: Serra Seminovos"></label>
+      <label class="f" for="sHandle">Nome no link <span class="opt">(só letras, números e ponto)</span><input id="sHandle" maxlength="30" placeholder="serraseminovos" autocapitalize="none"></label>
+      <label class="f" for="sBio">Descrição <span class="opt">(aparece no topo da vitrine)</span><textarea id="sBio" maxlength="160" placeholder="Seminovos revisados, com garantia. Financiamos em até 60x."></textarea></label>
+      <div class="row2">
+        <label class="f" for="sCity">Cidade<input id="sCity" maxlength="40" placeholder="Caxias do Sul · RS"></label>
+        <label class="f" for="sHours">Horário<input id="sHours" maxlength="40" placeholder="Seg–Sáb 9h–18h"></label>
+      </div>
+      <label class="f" for="sWhats">WhatsApp da loja<input id="sWhats" inputmode="tel" placeholder="(54) 99999-0000" maxlength="16"></label>
+      <label class="f" for="sAddr">Endereço <span class="opt">(para o botão “Mapa”)</span><input id="sAddr" maxlength="120" placeholder="Rua, número, bairro"></label>
+      <p class="err" id="storeErr" aria-live="polite"></p>
+      <button class="btn primary block" type="submit">Salvar loja</button>
+    </form>
+  </section>
+
+  <p class="note">Protótipo: tudo fica salvo neste aparelho. Para seus clientes verem a vitrine, ligamos num servidor na próxima etapa.</p>
+</div>
+
+<!-- car editor -->
+<section class="editor" id="editor" hidden aria-label="Editar carro">
+  <div class="wrap">
+    <header>
+      <button class="btn" type="button" id="closeEd" aria-label="Voltar">←</button>
+      <h1 id="edTitle" style="flex:1">Novo carro</h1>
+    </header>
+    <form id="carForm" novalidate style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <h2>Fotos</h2>
+        <div class="photos" id="photoGrid"></div>
+        <ul class="tips">
+          <li>A primeira foto é a <b>capa</b> que aparece na vitrine. Toque em <b>★</b> para trocar a capa e em ‹ › para mudar a ordem.</li>
+          <li>Boas fotos: frente, traseira, laterais, interior, painel com km, motor e porta-malas.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>O carro</h2>
+        <label class="f" for="cTitle">Título<input id="cTitle" required maxlength="50" placeholder="Ex.: Onix 1.0 LT, Corolla 2.0 XEi"></label>
+        <div class="row3">
+          <label class="f" for="cYear">Ano<input id="cYear" inputmode="numeric" maxlength="4" placeholder="2019"></label>
+          <label class="f" for="cKm">Km<input id="cKm" inputmode="numeric" maxlength="9" placeholder="54.000"></label>
+          <label class="f" for="cPrice">Preço (R$)<input id="cPrice" required inputmode="numeric" maxlength="11" placeholder="58.900"></label>
+        </div>
+        <div class="row3">
+          <label class="f" for="cGear">Câmbio<select id="cGear"><option>Manual</option><option>Automático</option><option>CVT</option></select></label>
+          <label class="f" for="cFuel">Combustível<select id="cFuel"><option>Flex</option><option>Gasolina</option><option>Diesel</option><option>Híbrido</option><option>Elétrico</option></select></label>
+          <label class="f" for="cBody">Carroceria<select id="cBody"><option>Hatch</option><option>Sedã</option><option>SUV</option><option>Picape</option><option>Outro</option></select></label>
+        </div>
+        <label class="f" for="cColor">Cor<input id="cColor" maxlength="20" placeholder="Prata"></label>
+      </div>
+      <div class="card">
+        <h2>Detalhes</h2>
+        <label class="f" for="cPerks">Destaques <span class="opt">(um por linha)</span><textarea id="cPerks" placeholder="Único dono&#10;Revisões em dia&#10;IPVA pago"></textarea></label>
+        <label class="f" for="cDesc">Descrição<textarea id="cDesc" maxlength="800" placeholder="Estado do carro, opcionais, histórico…"></textarea></label>
+        <label class="toggle" for="cSold"><input type="checkbox" id="cSold"> Carro vendido</label>
+      </div>
+      <button class="btn danger block" type="button" id="delCar" hidden>Excluir carro</button>
+    </form>
+  </div>
+</section>
+<div class="savebar" id="savebar" hidden><div>
+  <button class="btn" type="button" id="cancelEd">Cancelar</button>
+  <button class="btn primary" type="button" id="saveCar">Salvar carro</button>
+</div><p class="err" id="carErr" aria-live="polite" style="max-width:608px;margin:6px auto 0"></p></div>
+<div class="busy" id="busy" hidden>Preparando fotos…</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="store.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const S = window.GiroStore;
+  const brl = n => (n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  const digits = v => String(v || '').replace(/\D/g, '');
+  const grp = v => { const d = digits(v); return d ? Number(d).toLocaleString('pt-BR') : ''; };
+  const toast = t => { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); };
+
+  // ---------- tabs ----------
+  function setTab(t) {
+    $('tabCars').setAttribute('aria-selected', t === 'cars'); $('tabStore').setAttribute('aria-selected', t === 'store');
+    $('carsView').hidden = t !== 'cars'; $('storeView').hidden = t !== 'store';
+  }
+  $('tabCars').onclick = () => setTab('cars'); $('tabStore').onclick = () => setTab('store');
+
+  // ---------- car list ----------
+  async function renderList() {
+    const cars = await S.listCars();
+    const sale = cars.filter(c => !c.sold).length;
+    $('carsCount').textContent = cars.length ? `${sale} à venda · ${cars.length - sale} vendido${cars.length - sale === 1 ? '' : 's'}` : '';
+    if (!cars.length) {
+      $('carList').innerHTML = `<div class="empty"><b>Nenhum carro ainda</b><p class="muted">Cadastre o primeiro carro com fotos, preço e detalhes. Leva uns 2 minutos.</p><button class="btn primary" type="button" id="firstCar">Cadastrar primeiro carro</button></div>`;
+      $('firstCar').onclick = () => openEditor();
+      return;
+    }
+    $('carList').innerHTML = '';
+    for (const c of cars) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'car';
+      const url = c.photos && c.photos[0] ? await S.photoUrl(c.photos[0]) : '';
+      b.innerHTML = `${url ? '<img alt="">' : '<span class="noimg">Sem foto</span>'}<span><b></b><small></small></span><span class="pill${c.sold ? ' sold' : ''}">${c.sold ? 'Vendido' : 'À venda'}</span>`;
+      if (url) b.querySelector('img').src = url;
+      b.querySelector('b').textContent = `${c.title}${c.year ? ' ' + c.year : ''}`;
+      b.querySelector('small').textContent = `${brl(c.price)}${c.km ? ' · ' + c.km.toLocaleString('pt-BR') + ' km' : ''} · ${(c.photos || []).length} foto${(c.photos || []).length === 1 ? '' : 's'}`;
+      b.onclick = () => openEditor(c.id);
+      $('carList').append(b);
+    }
+  }
+  $('addCar').onclick = () => openEditor();
+
+  // ---------- car editor ----------
+  let car = null, added = [];
+  async function openEditor(id) {
+    car = id ? structuredClone(await S.getCar(id)) : { id: 'c_' + S.uid(), photos: [], created: Date.now() };
+    added = [];
+    $('edTitle').textContent = id ? 'Editar carro' : 'Novo carro';
+    $('cTitle').value = car.title || ''; $('cYear').value = car.year || ''; $('cKm').value = car.km ? car.km.toLocaleString('pt-BR') : '';
+    $('cPrice').value = car.price ? car.price.toLocaleString('pt-BR') : '';
+    $('cGear').value = car.gear || 'Manual'; $('cFuel').value = car.fuel || 'Flex'; $('cBody').value = car.body || 'Hatch';
+    $('cColor').value = car.color || ''; $('cPerks').value = (car.perks || []).join('\n'); $('cDesc').value = car.desc || ''; $('cSold').checked = !!car.sold;
+    $('delCar').hidden = !id; $('carErr').textContent = '';
+    ['cTitle', 'cPrice'].forEach(k => $(k).removeAttribute('aria-invalid'));
+    await renderPhotos();
+    $('editor').hidden = false; $('savebar').hidden = false; $('editor').scrollTop = 0; document.body.style.overflow = 'hidden';
+  }
+  function closeEditor() { $('editor').hidden = true; $('savebar').hidden = true; document.body.style.overflow = ''; car = null; }
+  async function cancelEditor() { for (const p of added) await S.deletePhoto(p); closeEditor(); }   // drop photos added in this unsaved edit
+  $('closeEd').onclick = cancelEditor; $('cancelEd').onclick = cancelEditor;
+
+  ['cKm', 'cPrice'].forEach(k => $(k).addEventListener('input', e => { e.target.value = grp(e.target.value); }));
+  // clear a field's error as soon as it's corrected
+  ['cTitle', 'cPrice'].forEach(k => $(k).addEventListener('input', e => { if (e.target.value.trim()) { e.target.removeAttribute('aria-invalid'); if (!/foto/.test($('carErr').textContent)) $('carErr').textContent = ''; } }));
+  $('cYear').addEventListener('input', e => { e.target.value = digits(e.target.value).slice(0, 4); });
+
+  async function renderPhotos() {
+    const g = $('photoGrid'); g.innerHTML = '';
+    for (let i = 0; i < car.photos.length; i++) {
+      const id = car.photos[i], d = document.createElement('div'); d.className = 'ph';
+      d.innerHTML = `<img alt="Foto ${i + 1}">${i === 0 ? '<span class="cover">CAPA</span>' : ''}<div class="tools"><button type="button" data-a="left" aria-label="Mover para trás"${i === 0 ? ' disabled' : ''}>‹</button><button type="button" data-a="cover" aria-label="Usar como capa"${i === 0 ? ' disabled' : ''}>★</button><button type="button" data-a="del" aria-label="Remover foto">✕</button><button type="button" data-a="right" aria-label="Mover para frente"${i === car.photos.length - 1 ? ' disabled' : ''}>›</button></div>`;
+      d.querySelector('img').src = await S.photoUrl(id);
+      d.querySelector('img').onclick = () => { car.photos.splice(i, 1); car.photos.unshift(id); renderPhotos(); };
+      d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+        const a = b.dataset.a;
+        if (a === 'del') car.photos.splice(i, 1);
+        if (a === 'cover') { car.photos.splice(i, 1); car.photos.unshift(id); }
+        if (a === 'left' && i > 0) [car.photos[i - 1], car.photos[i]] = [car.photos[i], car.photos[i - 1]];
+        if (a === 'right' && i < car.photos.length - 1) [car.photos[i + 1], car.photos[i]] = [car.photos[i], car.photos[i + 1]];
+        renderPhotos();
+      });
+      g.append(d);
+    }
+    const add = document.createElement('label'); add.className = 'add';
+    add.innerHTML = `<b>+</b>${car.photos.length ? 'Adicionar fotos' : 'Adicionar fotos do carro'}<input type="file" accept="image/*" multiple aria-label="Adicionar fotos">`;
+    add.querySelector('input').onchange = async e => {
+      const files = [...e.target.files]; if (!files.length) return;
+      $('busy').hidden = false;
+      let failed = 0;
+      for (const f of files.slice(0, 30)) {
+        try { const id = await S.addPhoto(f); car.photos.push(id); added.push(id); } catch (err) { failed++; }
+      }
+      $('busy').hidden = true;
+      if (failed) toast(`${failed} foto${failed > 1 ? 's' : ''} não pôde ser lida.`);
+      if (car.photos.length) $('carErr').textContent = '';
+      renderPhotos();
+    };
+    g.append(add);
+  }
+
+  $('saveCar').onclick = async () => {
+    const title = $('cTitle').value.trim(), price = Number(digits($('cPrice').value));
+    $('cTitle').setAttribute('aria-invalid', !title); $('cPrice').setAttribute('aria-invalid', !price);
+    if (!car.photos.length) { $('carErr').textContent = 'Adicione pelo menos uma foto.'; return; }
+    if (!title || !price) { $('carErr').textContent = 'Preencha o título e o preço.'; return; }
+    Object.assign(car, {
+      title, price, year: Number(digits($('cYear').value)) || null, km: Number(digits($('cKm').value)) || null,
+      gear: $('cGear').value, fuel: $('cFuel').value, body: $('cBody').value, color: $('cColor').value.trim(),
+      perks: $('cPerks').value.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 8), desc: $('cDesc').value.trim(), sold: $('cSold').checked,
+    });
+    try {
+      const old = await S.getCar(car.id);
+      await S.saveCar(car);
+      if (old) for (const p of old.photos || []) if (!car.photos.includes(p)) await S.deletePhoto(p);   // photos removed in this edit
+      closeEditor(); toast('Carro salvo.'); renderList();
+    } catch (err) { $('carErr').textContent = err.message || 'Não foi possível salvar.'; }
+  };
+
+  $('delCar').onclick = async () => {
+    const b = $('delCar');
+    if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Toque de novo para excluir'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Excluir carro'; }, 3000); return; }
+    b.dataset.armed = ''; b.textContent = 'Excluir carro';
+    for (const p of added) await S.deletePhoto(p);
+    await S.deleteCar(car.id); closeEditor(); toast('Carro excluído.'); renderList();
+  };
+
+  // ---------- store ----------
+  const maskPhone = v => { const d = digits(v).slice(0, 11); if (d.length <= 2) return d; if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`; return `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}`; };
+  $('sWhats').addEventListener('input', e => { e.target.value = maskPhone(e.target.value); });
+  $('sHandle').addEventListener('input', e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9.]/g, ''); });
+  async function loadStore() {
+    const d = await S.getDealer() || {};
+    $('sName').value = d.name || ''; $('sHandle').value = d.handle || ''; $('sBio').value = d.bio || ''; $('sCity').value = d.city || '';
+    $('sHours').value = d.hours || ''; $('sWhats').value = d.whatsapp ? maskPhone(d.whatsapp.replace(/^55/, '')) : ''; $('sAddr').value = d.address || '';
+    return d;
+  }
+  $('storeForm').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('sName').value.trim(), phone = digits($('sWhats').value);
+    if (!name) { $('storeErr').textContent = 'Coloque o nome da loja.'; return; }
+    if (phone && phone.length < 10) { $('storeErr').textContent = 'WhatsApp incompleto. Use DDD + número.'; return; }
+    $('storeErr').textContent = '';
+    await S.saveDealer({ name, handle: $('sHandle').value || name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''), bio: $('sBio').value.trim(), city: $('sCity').value.trim(), hours: $('sHours').value.trim(), whatsapp: phone ? '55' + phone : '', address: $('sAddr').value.trim() });
+    toast('Loja salva.');
+  };
+
+  (async () => {
+    const d = await loadStore();
+    await renderList();
+    if (!d.name) { setTab('store'); toast('Comece pelos dados da sua loja.'); }
+  })();
+})();
+</script>
+</body>
+</html>
