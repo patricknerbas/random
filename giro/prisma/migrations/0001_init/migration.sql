@@ -67,3 +67,9 @@ ALTER TABLE "Car" ADD CONSTRAINT "Car_dealerId_fkey" FOREIGN KEY ("dealerId") RE
 -- AddForeignKey
 ALTER TABLE "Photo" ADD CONSTRAINT "Photo_carId_fkey" FOREIGN KEY ("carId") REFERENCES "Car"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+
+-- Lock the tables to Supabase's public REST API (anon/authenticated keys): with RLS on and no policies,
+-- only the app's own database role, which bypasses RLS, can read or write them through Prisma.
+ALTER TABLE "Dealer" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Car" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Photo" ENABLE ROW LEVEL SECURITY;
