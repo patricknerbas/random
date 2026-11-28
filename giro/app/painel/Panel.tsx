@@ -36,6 +36,18 @@ async function shrink(file: File, max = 1600, quality = 0.82): Promise<Blob> {
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("Foto inválida"))), "image/jpeg", quality));
 }
 
+const I = {
+  plus: "M12 5v14M5 12h14",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  plusSq: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8",
+  eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  store: "M4 10v10h16V10M3 10l2-6h14l2 6M3 10h18M9 20v-6h6v6",
+};
+const Icon = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+);
+
 const EMPTY: Car = { title: "", price: 0, year: null, km: null, gear: "Manual", fuel: "Flex", body: "Hatch", color: "", perks: [], description: "", sold: false, photos: [] };
 
 export default function Panel({ userId, email, dealer, cars }: Props) {
@@ -75,6 +87,7 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
 
   function openEditor(c?: Car) {
     if (!dealer) { setTab("store"); say("Cadastre os dados da loja primeiro."); return; }
+    setMenu(false);
     setCar(c ? structuredClone(c) : { ...EMPTY }); setAdded([]); setCarErr(""); setArmed(false);
   }
   async function cancelEditor() {
@@ -137,31 +150,39 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
   }
 
   const sale = cars.filter((c) => !c.sold).length;
+  const [view, setView] = useState<"sale" | "sold">("sale");
+  const shown = cars.filter((c) => (view === "sold" ? c.sold : !c.sold));
+  const [menu, setMenu] = useState(false);
+  async function copyLink() {
+    setMenu(false);
+    try { await navigator.clipboard.writeText(link); say("Link copiado. Cole na bio do Instagram."); } catch { say(link); }
+  }
 
   return (
     <>
       <div className="wrap">
-        <header>
-          <div className="mark"><i aria-hidden="true" />giro <small>painel</small></div>
-          <span className="sp" />
-          {dealer ? <a className="btn primary" href={`/${dealer.handle}`} target="_blank" rel="noopener">Ver minha vitrine</a> : null}
+        <header className="ig">
+          <button className="icon" type="button" aria-label="Cadastrar carro" onClick={() => openEditor()}><Icon d={I.plus} /></button>
+          <div className="title">{dealer ? <>@{dealer.handle}</> : <span className="mark"><i aria-hidden="true" />giro</span>}</div>
+          <button className="icon" type="button" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}><Icon d={I.menu} /></button>
         </header>
-        <div className="tabs" role="tablist">
-          <button className="tab" role="tab" type="button" aria-selected={tab === "cars"} onClick={() => setTab("cars")}>Carros</button>
-          <button className="tab" role="tab" type="button" aria-selected={tab === "store"} onClick={() => setTab("store")}>Loja</button>
-        </div>
-
+        {menu ? (
+          <div className="menu" role="menu">
+            {dealer ? <button type="button" role="menuitem" onClick={copyLink}>Copiar link da vitrine</button> : null}
+            <form action={signOut}><button type="submit" role="menuitem">Sair</button></form>
+            <p className="note">Conectado como {email}</p>
+          </div>
+        ) : null}
         {tab === "cars" ? (
           <section>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-              <div style={{ flex: 1 }}>
-                <h1>Seus carros</h1>
-                {cars.length ? <p className="muted">{sale} à venda · {cars.length - sale} vendido{cars.length - sale === 1 ? "" : "s"}</p> : null}
+            {cars.length ? (
+              <div className="tabs" role="tablist">
+                <button className="tab" role="tab" type="button" aria-selected={view === "sale"} onClick={() => setView("sale")}>À venda · {sale}</button>
+                <button className="tab" role="tab" type="button" aria-selected={view === "sold"} onClick={() => setView("sold")}>Vendidos · {cars.length - sale}</button>
               </div>
-              <button className="btn primary" type="button" onClick={() => openEditor()}>+ Carro</button>
-            </div>
+            ) : <h1 style={{ margin: "6px 0 14px" }}>Seus carros</h1>}
             <div className="list">
-              {cars.length ? cars.map((c) => (
+              {shown.length ? shown.map((c) => (
                 <button key={c.id} type="button" className="car" onClick={() => openEditor(c)}>
                   {c.photos[0] ? <img src={photoUrl(c.photos[0])} alt="" /> : <span className="noimg">Sem foto</span>}
                   <span>
@@ -170,7 +191,9 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
                   </span>
                   <span className={`pill${c.sold ? " sold" : ""}`}>{c.sold ? "Vendido" : "À venda"}</span>
                 </button>
-              )) : (
+              )) : cars.length ? (
+                <p className="muted" style={{ textAlign: "center", padding: "30px 0" }}>{view === "sold" ? "Nenhum carro vendido ainda. Marque “Carro vendido” ao editar um carro." : "Nenhum carro à venda agora. Toque no + para cadastrar."}</p>
+              ) : (
                 <div className="empty">
                   <b>Nenhum carro ainda</b>
                   <p className="muted">Cadastre o primeiro carro com fotos, preço e detalhes. Leva uns 2 minutos.</p>
@@ -201,17 +224,20 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
               <div className="card" style={{ marginTop: 14 }}>
                 <h2>Link para a bio</h2>
                 <p className="muted" style={{ wordBreak: "break-all" }}>{link}</p>
-                <button className="btn" type="button" onClick={async () => { try { await navigator.clipboard.writeText(link); say("Link copiado. Cole na bio do Instagram."); } catch { say(link); } }}>Copiar link</button>
+                <button className="btn" type="button" onClick={copyLink}>Copiar link</button>
               </div>
             ) : null}
           </section>
         )}
 
-        <form action={signOut} style={{ marginTop: 22, textAlign: "center" }}>
-          <p className="note">Conectado como {email}</p>
-          <button className="btn" type="submit" style={{ marginTop: 8 }}>Sair</button>
-        </form>
       </div>
+
+      <nav className="bottomnav" aria-label="Menu do painel">
+        <button type="button" aria-label="Carros" aria-current={tab === "cars" ? "page" : undefined} onClick={() => { setTab("cars"); setMenu(false); }}><Icon d={I.grid} /><span>Carros</span></button>
+        <button type="button" aria-label="Novo carro" onClick={() => openEditor()}><Icon d={I.plusSq} /><span>Novo</span></button>
+        {dealer ? <a href={`/${dealer.handle}`} target="_blank" rel="noopener" aria-label="Ver minha vitrine"><Icon d={I.eye} /><span>Vitrine</span></a> : <button type="button" disabled aria-label="Vitrine"><Icon d={I.eye} /><span>Vitrine</span></button>}
+        <button type="button" aria-label="Loja" aria-current={tab === "store" ? "page" : undefined} onClick={() => { setTab("store"); setMenu(false); }}><Icon d={I.store} /><span>Loja</span></button>
+      </nav>
 
       {car ? (
         <>

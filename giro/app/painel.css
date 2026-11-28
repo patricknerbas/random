@@ -73,3 +73,19 @@
   .busy { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.45); display: grid; place-items: center; color: #fff; font-weight: 700; }
   .toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: .88rem; max-width: min(92vw, 420px); text-align: center; }
   .note { font-size: .8rem; color: var(--muted); text-align: center; margin: 18px 0 0; }
+  /* instagram-like chrome: + top-left, handle centered, menu top-right; fixed bottom nav */
+  header.ig { justify-content: space-between; }
+  header.ig .title { flex: 1; text-align: center; font: 800 1.05rem var(--display); letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header.ig .title .mark { justify-content: center; }
+  .icon { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--ink); border-radius: 12px; cursor: pointer; }
+  .icon:focus-visible, .bottomnav > *:focus-visible, .menu button:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .menu { position: fixed; top: calc(max(12px, env(safe-area-inset-top, 0px)) + 52px); right: max(16px, calc((100vw - 640px) / 2 + 16px)); z-index: 25; width: min(260px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  .menu form { margin: 0; }
+  .menu button { display: block; width: 100%; text-align: left; background: none; border: 0; color: var(--ink); font: 700 .95rem var(--body); padding: 12px; border-radius: 10px; cursor: pointer; }
+  .menu button:hover { background: var(--soft); }
+  .menu .note { margin: 4px 12px 8px; text-align: left; word-break: break-all; }
+  .bottomnav { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 20; width: min(420px, calc(100% - 32px)); display: grid; grid-template-columns: repeat(4, 1fr); background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 999px; padding: 6px; box-shadow: 0 8px 28px rgba(0,0,0,.22); }
+  .bottomnav > * { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0 5px; border: 0; background: none; color: var(--muted); font: 700 .66rem var(--body); text-decoration: none; border-radius: 999px; cursor: pointer; }
+  .bottomnav > [aria-current="page"] { color: var(--ink); background: var(--soft); }
+  .bottomnav > :disabled { opacity: .4; cursor: default; }
+  .bottomnav svg { width: 24px; height: 24px; }
