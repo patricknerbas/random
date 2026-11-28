@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import OwnerNav from "@/components/OwnerNav";
+import { isOwner } from "./owner";
 
 export type ShowDealer = { name: string; handle: string; bio: string; city: string; hours: string; whatsapp: string; address: string };
 export type ShowCar = {
@@ -28,6 +30,8 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
   const [current, setCurrent] = useState<ShowCar | null>(null);
   const [slide, setSlide] = useState(0);
   const [toast, setToast] = useState("");
+  const [owner, setOwner] = useState(false);
+  useEffect(() => { isOwner(dealer.handle).then(setOwner).catch(() => {}); }, [dealer.handle]);
   const gal = useRef<HTMLDivElement>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const say = (t: string) => { setToast(t); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(""), 3500); };
@@ -77,7 +81,7 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
 
   return (
     <>
-      <div className="page">
+      <div className={`page${owner ? " owned" : ""}`}>
         <div className="top">
           <a className="mark" href="/" aria-label="Giro" style={{ color: "inherit", textDecoration: "none" }}><i aria-hidden="true" />giro</a>
           <div className="handle">{dealer.handle}</div>
@@ -171,6 +175,7 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
         </div>
       </div>
       {toast ? <div className="toast" role="status">{toast}</div> : null}
+      {owner && !current ? <OwnerNav active="showroom" handle={dealer.handle} /> : null}
     </>
   );
 }

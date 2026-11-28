@@ -103,3 +103,4 @@
   .wa { background: #1fa463; border-color: #1fa463; color: #fff; }
   .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 14px; font-weight: 600; font-size: .85rem; max-width: min(92vw, 420px); text-align: center; }
   @media (prefers-reduced-motion: reduce) { .sheet, .cta { transition: none; } }
+  .page.owned { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }

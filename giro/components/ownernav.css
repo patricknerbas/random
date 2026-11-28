@@ -1,0 +1,5 @@
+.ownernav { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 20; width: min(420px, calc(100% - 32px)); display: grid; grid-template-columns: repeat(4, 1fr); background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); border-radius: 999px; padding: 6px; box-shadow: 0 8px 28px rgba(0,0,0,.22); }
+.ownernav > * { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0 5px; border: 0; background: none; color: var(--muted); font: 700 .66rem var(--body); text-decoration: none; border-radius: 999px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ownernav > [aria-current="page"] { color: var(--ink); background: var(--soft); }
+.ownernav > :disabled { opacity: .4; cursor: default; }
+.ownernav > :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }

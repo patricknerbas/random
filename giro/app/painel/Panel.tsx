@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { PHOTO_BUCKET, photoUrl } from "@/lib/photos";
 import { cleanHandle } from "@/lib/handles";
+import OwnerNav from "@/components/OwnerNav";
 import { deleteCar, saveCar, saveDealer, signOut, type DealerInput } from "./actions";
 
 type Car = {
@@ -39,10 +40,6 @@ async function shrink(file: File, max = 1600, quality = 0.82): Promise<Blob> {
 const I = {
   plus: "M12 5v14M5 12h14",
   menu: "M4 7h16M4 12h16M4 17h16",
-  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-  plusSq: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8",
-  eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-  store: "M4 10v10h16V10M3 10l2-6h14l2 6M3 10h18M9 20v-6h6v6",
 };
 const Icon = ({ d }: { d: string }) => (
   <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
@@ -83,6 +80,13 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
   const [savingCar, startCar] = useTransition();
   const upd = (patch: Partial<Car>) => setCar((c) => (c ? { ...c, ...patch } : c));
 
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    if (q.get("aba") === "loja") setTab("store");
+    if (q.has("novo")) openEditor();
+    if (q.size) history.replaceState(null, "", "/painel");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => { document.body.style.overflow = car ? "hidden" : ""; }, [car]);
 
   function openEditor(c?: Car) {
@@ -232,12 +236,7 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
 
       </div>
 
-      <nav className="bottomnav" aria-label="Menu do painel">
-        <button type="button" aria-label="Carros" aria-current={tab === "cars" ? "page" : undefined} onClick={() => { setTab("cars"); setMenu(false); }}><Icon d={I.grid} /><span>Carros</span></button>
-        <button type="button" aria-label="Novo carro" onClick={() => openEditor()}><Icon d={I.plusSq} /><span>Novo</span></button>
-        {dealer ? <a href={`/${dealer.handle}`} target="_blank" rel="noopener" aria-label="Ver minha vitrine"><Icon d={I.eye} /><span>Vitrine</span></a> : <button type="button" disabled aria-label="Vitrine"><Icon d={I.eye} /><span>Vitrine</span></button>}
-        <button type="button" aria-label="Loja" aria-current={tab === "store" ? "page" : undefined} onClick={() => { setTab("store"); setMenu(false); }}><Icon d={I.store} /><span>Loja</span></button>
-      </nav>
+      <OwnerNav active={tab} handle={dealer?.handle ?? null} onCars={() => { setTab("cars"); setMenu(false); }} onNew={() => openEditor()} onStore={() => { setTab("store"); setMenu(false); }} />
 
       {car ? (
         <>
