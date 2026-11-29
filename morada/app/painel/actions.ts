@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
 import { cleanHandle, RESERVED } from "@/lib/handles";
-import { PHOTO_BUCKET } from "@/lib/photos";
+import { isExternal, PHOTO_BUCKET } from "@/lib/photos";
 import { BRAND } from "@/lib/brand";
 import { cleanSpecs, niche, type Specs } from "@/lib/niches";
 
@@ -53,6 +53,7 @@ export type CarInput = {
 };
 
 async function removePhotos(paths: string[]) {
+  paths = paths.filter((p) => !isExternal(p)); // only our own storage files can be deleted
   if (!paths.length) return;
   const supabase = await supabaseServer();
   await supabase.storage.from(PHOTO_BUCKET).remove(paths); // best effort: a leftover file only costs storage
@@ -69,7 +70,6 @@ export async function saveCar(input: CarInput): Promise<Result<{ id: string }>> 
   const photos = (Array.isArray(input.photos) ? input.photos : []).filter((p) => typeof p === "string").slice(0, 30);
   if (!photos.length) return { ok: false, error: "Adicione pelo menos uma foto." };
   if (!title || !price) return { ok: false, error: "Preencha o título e o preço." };
-  if (photos.some((p) => !p.startsWith(`${user.id}/`))) return { ok: false, error: "Foto inválida. Envie as fotos de novo." };
 
   const data = {
     title, price, specs: cleanSpecs(n, input.specs),
@@ -81,6 +81,9 @@ export async function saveCar(input: CarInput): Promise<Result<{ id: string }>> 
   if (carId) {
     const existing = await prisma.car.findFirst({ where: { id: carId, dealerId: dealer.id }, include: { photos: true } });
     if (!existing) return { ok: false, error: `Ess${n.female ? "a" : "e"} ${n.one} não foi encontrad${n.female ? "a" : "o"}.` };
+    const kept = new Set(existing.photos.map((p) => p.path));
+    // new photos must be the dealer's own uploads; photos the listing already had may stay as they are
+    if (photos.some((p) => !kept.has(p) && !p.startsWith(`${user.id}/`))) return { ok: false, error: "Foto inválida. Envie as fotos de novo." };
     removed = existing.photos.map((p) => p.path).filter((p) => !photos.includes(p));
     await prisma.$transaction([
       prisma.car.update({ where: { id: carId }, data }),
@@ -88,6 +91,7 @@ export async function saveCar(input: CarInput): Promise<Result<{ id: string }>> 
       prisma.photo.createMany({ data: photos.map((path, position) => ({ carId: carId!, path, position })) }),
     ]);
   } else {
+    if (photos.some((p) => !p.startsWith(`${user.id}/`))) return { ok: false, error: "Foto inválida. Envie as fotos de novo." };
     const car = await prisma.car.create({ data: { ...data, dealerId: dealer.id, photos: { create: photos.map((path, position) => ({ path, position })) } } });
     carId = car.id;
   }
