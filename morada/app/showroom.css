@@ -1,4 +1,4 @@
-/* Giro public showroom (shared look with the static demo in ../showroom/index.html) */
+/* Morada public showroom: an agent's listings, Instagram-profile style */
 /* Layout: a phone-width social-style profile. Header with dealer info and actions, filter chips,
      text tabs, then a 3-column grid of cars. Tapping a car opens a full-height sheet with the 360° viewer. */
   :root {

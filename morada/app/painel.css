@@ -1,5 +1,5 @@
-/* Giro dealer panel */
-/* Layout: phone-first admin. Top bar with "see my showroom", two tabs (Carros / Loja);
+/* Morada agent panel */
+/* Layout: phone-first admin. Instagram-style top bar and fixed bottom menu;
      the car editor opens as a full screen with photos first, then details, and a pinned save bar. */
   :root {
     --bg: #f5f4f1; --surface: #ffffff; --ink: #15161a; --muted: #6a6d75; --line: #e3e1dc; --soft: #ecebe6;

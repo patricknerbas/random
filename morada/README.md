@@ -1,31 +1,33 @@
-# Giro
+# Morada
 
-Vitrine de carros para o link da bio. O lojista cadastra a loja e os carros no painel; o cliente abre `giro.../nome-da-loja`, vê as fotos e chama no WhatsApp.
+A vitrine do corretor no link da bio. O corretor cadastra o perfil (nome, CRECI, WhatsApp) e os imóveis no painel; o cliente abre `.../nome-do-corretor`, filtra por venda, aluguel e quartos, vê as fotos e chama no WhatsApp com a mensagem pronta.
 
-**Stack:** Next.js 16 (App Router) · Prisma 6 · Postgres, Auth e Storage do Supabase · Vercel.
+**Stack:** Next.js 16 (App Router) · Prisma 6 · Postgres, Auth e Storage do Supabase · Vercel (projeto `morada`, Root Directory `morada`).
 
 | Rota | O que é |
 |---|---|
-| `/` | Apresentação do Giro |
-| `/entrar` | Login do lojista por link mágico (e-mail) |
-| `/painel` | Dados da loja e cadastro de carros (precisa de login) |
-| `/[loja]` | Vitrine pública, ex.: `/autoprime` |
+| `/` | Apresentação |
+| `/entrar` | Login por link mágico (e-mail) |
+| `/painel` | Perfil e cadastro de imóveis (precisa de login) |
+| `/[nome]` | Vitrine pública do corretor |
 
-## Configuração (uma vez)
+## Onde mexer
 
-1. **Supabase:** crie um projeto.
-   - *SQL Editor*: rode `supabase/setup.sql` (bucket público `car-photos` + permissões de envio só na pasta do próprio lojista).
-   - *Authentication → URL Configuration*: em **Site URL** coloque o endereço do Vercel (ex.: `https://giro-xxx.vercel.app`) e em **Redirect URLs** adicione `https://giro-xxx.vercel.app/auth/callback` (e `http://localhost:3000/auth/callback` para desenvolvimento).
-2. **Variáveis de ambiente** (veja `.env.example`): `DATABASE_URL` (pooler, porta 6543), `DIRECT_URL` (porta 5432), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-3. **Banco:** `npm install && npm run db:migrate` (aplica `prisma/migrations`).
-4. **Vercel:** *Add New → Project*, importe este repositório e em **Root Directory** escolha `giro`. Coloque as 4 variáveis em *Settings → Environment Variables* e faça o deploy.
+- **Marca** (nome, cores, textos da página inicial): `lib/brand.ts`.
+- **Campos do imóvel, filtros, rótulos e dicas de foto:** `lib/niches.ts`. Os campos ficam em `Car.specs` (JSON), então incluir um campo novo não precisa de migração.
+- **Banco:** `prisma/schema.prisma`. Os nomes de tabela `Dealer` (corretor) e `Car` (imóvel) vêm da primeira versão do projeto.
+
+## Configuração
+
+1. **Supabase:** rode `supabase/setup.sql` (bucket público de fotos + permissões só na pasta do próprio usuário). Em *Authentication → URL Configuration*, Site URL = endereço do site e Redirect URL = `<endereço>/**`.
+2. **Variáveis** (veja `.env.example`): `DATABASE_URL` (pooler, porta 6543), `DIRECT_URL` (porta 5432), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+3. **Banco:** `npm install && npm run db:migrate`.
 
 ## Desenvolvimento
 
 ```bash
-cp .env.example .env   # preencha com os dados do Supabase
+cp .env.example .env
 npm install
-npm run db:migrate
 npm run dev            # http://localhost:3000
 ```
 
@@ -33,7 +35,7 @@ npm run dev            # http://localhost:3000
 
 ## Como funciona
 
-- **Login:** Supabase Auth com link mágico. `proxy.ts` mantém a sessão; o painel lê o usuário no servidor.
-- **Dados:** cada `Dealer` pertence a um usuário do Supabase (`userId`). As ações do servidor (`app/painel/actions.ts`) conferem o dono antes de salvar ou excluir.
-- **Fotos:** reduzidas no celular (~1600 px), enviadas direto ao Storage em `car-photos/{userId}/...`. O banco guarda só o caminho e a ordem (posição 0 = capa). Fotos removidas ou de carros excluídos são apagadas do Storage.
-- **Vitrine:** página do servidor lida via Prisma, atualizada a cada minuto e na hora em que o lojista salva.
+- **Login:** Supabase Auth com link mágico. `proxy.ts` mantém a sessão.
+- **Dados:** cada corretor pertence a um usuário do Supabase (`userId`). As ações do servidor (`app/painel/actions.ts`) conferem o dono antes de salvar ou excluir. As tabelas têm RLS ligado sem políticas: só o app (usuário `prisma`) lê e grava.
+- **Fotos:** reduzidas no celular (~1600 px) e enviadas direto ao Storage em `car-photos/{userId}/...`. O banco guarda o caminho e a ordem (posição 0 = capa).
+- **Vitrine:** gerada no servidor, atualizada a cada minuto e na hora em que o corretor salva. Se quem abre é o dono, aparece o menu do painel embaixo.

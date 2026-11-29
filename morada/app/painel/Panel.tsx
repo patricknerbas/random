@@ -7,7 +7,7 @@ import { PHOTO_BUCKET, photoUrl } from "@/lib/photos";
 import { cleanHandle } from "@/lib/handles";
 import OwnerNav from "@/components/OwnerNav";
 import { BRAND } from "@/lib/brand";
-import { brl, itemName, niche, NICHES, profile, tileLine, type Field, type Specs } from "@/lib/niches";
+import { brl, itemName, niche, profile, tileLine, type Field, type Specs } from "@/lib/niches";
 import { deleteCar, saveCar, saveDealer, signOut, type DealerInput } from "./actions";
 
 type Car = { id?: string; title: string; price: number; specs: Specs; perks: string[]; description: string; sold: boolean; photos: string[] };
@@ -75,7 +75,7 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
   const say = (t: string) => { setToast(t); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(""), 2800); };
 
   // ---------- store ----------
-  const [store, setStore] = useState<DealerInput>(dealer ?? { name: "", handle: "", bio: "", city: "", hours: "", whatsapp: "", address: "", niche: BRAND.niche ?? NICHES[0].id, license: "" });
+  const [store, setStore] = useState<DealerInput>(dealer ?? { name: "", handle: "", bio: "", city: "", hours: "", whatsapp: "", address: "", niche: BRAND.niche, license: "" });
   const n = niche(dealer?.niche ?? store.niche); // the saved store type drives the item screens
   const art = n.female ? "a" : "o";
   const formNiche = niche(store.niche), pf = profile(formNiche);
@@ -111,7 +111,7 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
 
   useEffect(() => {
     const q = new URLSearchParams(location.search);
-    if (q.get("aba") === "loja") setTab("store");
+    if (q.get("aba") === "perfil") setTab("store");
     if (q.has("novo")) openEditor();
     if (q.size) history.replaceState(null, "", "/painel");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -240,14 +240,6 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
             <form className="card" onSubmit={submitStore} noValidate>
               <h2>{pf.heading}</h2>
               <label className="f" htmlFor="sName">{pf.nameLabel}<input id="sName" maxLength={40} placeholder={pf.namePlaceholder} value={store.name} onChange={(e) => set("name", e.target.value)} /></label>
-{BRAND.niche ? null : (
-              <label className="f" htmlFor="sNiche">O que você vende
-                <select id="sNiche" value={store.niche} onChange={(e) => set("niche", e.target.value)}>
-                  {NICHES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                </select>
-                {dealer && store.niche !== dealer.niche && cars.length ? <span className="opt">Os campos dos itens já cadastrados mudam para os de {niche(store.niche).name.toLowerCase()}. Os dados atuais ficam guardados.</span> : null}
-              </label>
-              )}
               {formNiche.license ? (
                 <label className="f" htmlFor="sLicense">{formNiche.license} <span className="opt">(aparece abaixo do seu nome)</span>
                   <input id="sLicense" maxLength={20} placeholder="12345-F" value={store.license} onChange={(e) => set("license", e.target.value)} />

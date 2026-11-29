@@ -9,11 +9,6 @@ import { brl, itemName, niche, profile, specList, tileLine, type Specs } from "@
 export type ShowDealer = { name: string; handle: string; bio: string; city: string; hours: string; whatsapp: string; address: string; niche: string; license: string };
 export type ShowCar = { id: string; title: string; price: number; specs: Specs; perks: string[]; description: string | null; sold: boolean; photos: string[] };
 
-const CarIcon = () => (
-  <svg viewBox="0 0 100 50" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" aria-hidden="true">
-    <path d="M6 38V28q1-5 8-6l12-2 10-9q3-3 8-3h18q5 0 8 3l8 8 10 2q6 1 6 7v10z" /><circle cx="26" cy="38" r="7" fill="currentColor" /><circle cx="76" cy="38" r="7" fill="currentColor" />
-  </svg>
-);
 const PhotoIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M21 16l-5-5-8 8" />
@@ -26,7 +21,7 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
   const art = n.female ? "a" : "o", de = n.female ? "na" : "no";
   const name = (c: ShowCar) => itemName(n, c);
   const price = (c: ShowCar) => brl(c.price) + (n.priceSuffix?.(c.specs) ?? "");
-  const Placeholder = n.id === "carros" ? CarIcon : PhotoIcon;
+  const Placeholder = PhotoIcon;
   const [filter, setFilter] = useState(0);
   const [tab, setTab] = useState<"sale" | "sold">("sale");
   const [current, setCurrent] = useState<ShowCar | null>(null);
@@ -64,14 +59,14 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
 
   const phone = dealer.whatsapp;
   const wa = (text: string) => {
-    if (!phone) { say("Esta loja ainda não cadastrou o WhatsApp."); return; }
+    if (!phone) { say("O WhatsApp ainda não foi cadastrado."); return; }
     window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
   };
-  const call = () => (phone ? (location.href = "tel:+" + phone) : say("Esta loja ainda não cadastrou o telefone."));
+  const call = () => (phone ? (location.href = "tel:+" + phone) : say("O telefone ainda não foi cadastrado."));
   const map = () => {
     const q = [dealer.address, dealer.city].filter(Boolean).join(", ");
     if (q) window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q), "_blank", "noopener");
-    else say("Esta loja ainda não cadastrou o endereço.");
+    else say("O endereço ainda não foi cadastrado.");
   };
   const share = async (text: string) => {
     const url = location.href;
@@ -128,7 +123,7 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
               <span className="price">{price(c)}<small>{tileLine(n, c)}</small></span>
               {c.sold ? <span className="sold">{n.gone[0].toUpperCase()}</span> : null}
             </button>
-          )) : <p className="empty">{cars.length ? `Nenhum ${n.one} nesse filtro.` : `Esta loja ainda não cadastrou ${n.many}.`}</p>}
+          )) : <p className="empty">{cars.length ? `Nenhum ${n.one} nesse filtro.` : `Nenhum ${n.one} cadastrado ainda.`}</p>}
         </div>
         <p className="foot">Vitrine feita com <a href="/">{BRAND.name}</a>. {BRAND.footer}</p>
       </div>

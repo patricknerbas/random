@@ -1,5 +1,5 @@
-// Giro: dealers (stores), the items they sell and the items' photos.
-// "Car" is the historical name of the item table: it holds cars, motorcycles, phones, properties… (see lib/niches.ts).
+// Morada: agents ("Dealer"), their property listings and the listings' photos.
+// "Dealer" and "Car" are historical table names from the first version (a car showroom); they hold agents and properties.
 generator client {
   provider = "prisma-client-js"
 }

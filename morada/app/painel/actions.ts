@@ -7,7 +7,7 @@ import { currentUser, supabaseServer } from "@/lib/supabase/server";
 import { cleanHandle, RESERVED } from "@/lib/handles";
 import { PHOTO_BUCKET } from "@/lib/photos";
 import { BRAND } from "@/lib/brand";
-import { cleanSpecs, niche, NICHES, type Specs } from "@/lib/niches";
+import { cleanSpecs, niche, type Specs } from "@/lib/niches";
 
 export type Result<T = {}> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -22,7 +22,7 @@ export async function saveDealer(input: DealerInput): Promise<Result<{ handle: s
   const user = await currentUser();
   if (!user) return { ok: false, error: SESSION_EXPIRED };
   const name = str(input.name, 40);
-  if (!name) return { ok: false, error: "Coloque o nome da loja." };
+  if (!name) return { ok: false, error: "Coloque seu nome ou o da imobiliária." };
   const handle = cleanHandle(input.handle || name);
   if (handle.length < 3) return { ok: false, error: "O nome no link precisa de pelo menos 3 letras ou números." };
   if (RESERVED.has(handle)) return { ok: false, error: "Esse nome de link é reservado. Escolha outro." };
@@ -30,14 +30,13 @@ export async function saveDealer(input: DealerInput): Promise<Result<{ handle: s
   if (phone && (phone.length < 10 || phone.length > 11)) return { ok: false, error: "WhatsApp incompleto. Use DDD + número." };
 
   const taken = await prisma.dealer.findUnique({ where: { handle } });
-  if (taken && taken.userId !== user.id) return { ok: false, error: "Esse link já está em uso por outra loja. Escolha outro." };
+  if (taken && taken.userId !== user.id) return { ok: false, error: "Esse link já está em uso. Escolha outro." };
 
   const before = await prisma.dealer.findUnique({ where: { userId: user.id } });
   const data = {
     name, handle, bio: str(input.bio, 160) || null, city: str(input.city, 40) || null, hours: str(input.hours, 40) || null,
     whatsapp: phone ? "55" + phone : null, address: str(input.address, 120) || null,
-    // a single-niche brand (e.g. Morada for real estate) always saves its own niche
-    niche: BRAND.niche ?? (NICHES.some((n) => n.id === input.niche) ? input.niche : niche(null).id),
+    niche: BRAND.niche,
     license: str(input.license, 20) || null,
   };
   await prisma.dealer.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
@@ -63,7 +62,7 @@ export async function saveCar(input: CarInput): Promise<Result<{ id: string }>> 
   const user = await currentUser();
   if (!user) return { ok: false, error: SESSION_EXPIRED };
   const dealer = await prisma.dealer.findUnique({ where: { userId: user.id } });
-  if (!dealer) return { ok: false, error: "Cadastre os dados da loja primeiro." };
+  if (!dealer) return { ok: false, error: "Preencha seu perfil primeiro." };
 
   const n = niche(dealer.niche);
   const title = str(input.title, 60), price = int(input.price);

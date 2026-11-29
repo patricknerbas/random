@@ -17,14 +17,14 @@ export const NavIcon = ({ d }: { d: string }) => (
 type Active = "cars" | "store" | "showroom";
 type Props = {
   active: Active;
-  label?: string; // what the store sells: "Carros", "Imóveis"…
-  storeLabel?: string; // "Loja", or "Perfil" for a real-estate agent
+  label?: string; // first item: "Imóveis"
+  storeLabel?: string; // last item: "Perfil"
   handle: string | null;
   // inside the panel these switch screens in place; elsewhere the menu links into the panel
   onCars?: () => void; onNew?: () => void; onStore?: () => void;
 };
 
-export default function OwnerNav({ active, label = "Carros", storeLabel = "Loja", handle, onCars, onNew, onStore }: Props) {
+export default function OwnerNav({ active, label = "Imóveis", storeLabel = "Perfil", handle, onCars, onNew, onStore }: Props) {
   const cur = (a: Active) => (active === a ? "page" : undefined);
   const item = (a: Active | null, label: string, d: string, href: string, fn?: () => void) =>
     fn ? (
@@ -33,11 +33,11 @@ export default function OwnerNav({ active, label = "Carros", storeLabel = "Loja"
       <Link href={href} aria-current={a ? cur(a) : undefined}><NavIcon d={d} /><span>{label}</span></Link>
     );
   return (
-    <nav className="ownernav" aria-label="Menu da loja">
+    <nav className="ownernav" aria-label="Menu do painel">
       {item("cars", label, D.grid, "/painel", onCars)}
       {item(null, "Novo", D.plusSq, "/painel?novo=1", onNew)}
       {handle ? item("showroom", "Vitrine", D.eye, `/${handle}`) : <button type="button" disabled><NavIcon d={D.eye} /><span>Vitrine</span></button>}
-      {item("store", storeLabel, D.store, "/painel?aba=loja", onStore)}
+      {item("store", storeLabel, D.store, "/painel?aba=perfil", onStore)}
     </nav>
   );
 }
