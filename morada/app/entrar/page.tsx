@@ -18,7 +18,13 @@ export default function SignIn() {
       email: email.trim(),
       options: { emailRedirectTo: `${location.origin}/auth/callback?next=/painel` },
     });
-    if (error) { setState("error"); setError("Não foi possível enviar o link agora. Tente de novo em alguns minutos."); return; }
+    if (error) {
+      setState("error");
+      setError(error.status === 429
+        ? "Muitos links pedidos em pouco tempo. Use o último link que chegou no seu e-mail ou tente de novo daqui a uma hora."
+        : "Não foi possível enviar o link agora. Tente de novo em alguns minutos.");
+      return;
+    }
     setState("sent");
   }
 
