@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import "../landing.css";
+import { BRAND } from "@/lib/brand";
 
 // sign in (and sign up) with a magic link sent by e-mail
 export default function SignIn() {
@@ -23,12 +24,12 @@ export default function SignIn() {
 
   return (
     <main className="lp">
-      <a className="mark" href="/" style={{ color: "inherit", textDecoration: "none" }}><i aria-hidden="true" />giro</a>
+      <a className="mark" href="/" style={{ color: "inherit", textDecoration: "none" }}><i aria-hidden="true" />{BRAND.name.toLowerCase()}</a>
       <h1>Entrar no painel</h1>
       <p className="lede">Digite seu e-mail. Enviamos um link para você entrar, sem senha.</p>
       <form className="card" onSubmit={submit} noValidate>
         <label htmlFor="email">E-mail
-          <input id="email" type="email" autoComplete="email" inputMode="email" placeholder="voce@sualoja.com.br"
+          <input id="email" type="email" autoComplete="email" inputMode="email" placeholder={BRAND.emailPlaceholder}
             value={email} onChange={(e) => setEmail(e.target.value)} disabled={state === "sending" || state === "sent"} />
         </label>
         <button className="btn primary" type="submit" disabled={state === "sending" || state === "sent"}>

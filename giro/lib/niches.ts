@@ -37,7 +37,17 @@ export type Niche = {
   filters: [string, (it: { price: number; specs: Specs }) => boolean][];
   installments?: "financing" | "card"; // monthly payment hint under the price
   priceSuffix?: (specs: Specs) => string; // "/mês" for rentals
+  license?: string; // professional registry shown under the name, e.g. "CRECI"
+  profile?: Partial<Profile>;
 };
+
+// the store form's words; real-estate agents are a person, not a shop
+export type Profile = { tab: string; heading: string; nameLabel: string; namePlaceholder: string; bioPlaceholder: string; whatsappLabel: string; save: string };
+const STORE: Profile = {
+  tab: "Loja", heading: "Sua loja", nameLabel: "Nome da loja", namePlaceholder: "Ex.: Serra Seminovos",
+  bioPlaceholder: "Seminovos revisados, com garantia. Financiamos em até 60x.", whatsappLabel: "WhatsApp da loja", save: "Salvar loja",
+};
+export const profile = (n: Niche): Profile => ({ ...STORE, ...n.profile });
 
 const YEAR: Field = { key: "year", label: "Ano", kind: "int", max: 2100, placeholder: "2019" };
 const KM: Field = { key: "km", label: "Km", kind: "int", thousands: true, unit: ["km", "km"], max: 2_000_000, placeholder: "54.000" };
@@ -119,15 +129,25 @@ export const NICHES: Niche[] = [
       { key: "area", label: "Área", kind: "int", unit: ["m²", "m²"], thousands: true, max: 1_000_000, placeholder: "68" },
       { key: "bedrooms", label: "Quartos", kind: "int", unit: ["quarto", "quartos"], max: 50, placeholder: "2" },
       { key: "bathrooms", label: "Banheiros", kind: "int", unit: ["banheiro", "banheiros"], max: 50, placeholder: "1" },
+      { key: "suites", label: "Suítes", kind: "int", unit: ["suíte", "suítes"], max: 50, placeholder: "1" },
       { key: "parking", label: "Vagas", kind: "int", unit: ["vaga", "vagas"], max: 50, placeholder: "1" },
       { key: "condo", label: "Condomínio (R$)", kind: "money", max: 100_000, placeholder: "450" },
+      { key: "iptu", label: "IPTU por ano (R$)", kind: "money", max: 1_000_000, placeholder: "1.200" },
+      { key: "furnished", label: "Mobília", kind: "select", options: ["Mobiliado", "Semimobiliado", "Sem mobília"] },
+      { key: "pets", label: "Aceita pet", kind: "select", options: ["Sim", "Não"] },
       { key: "district", label: "Bairro", kind: "text", max: 40, placeholder: "Centro" },
+      { key: "code", label: "Código do imóvel", kind: "text", max: 20, placeholder: "AP-102" },
     ],
-    inTile: ["area", "bedrooms"],
+    inTile: ["bedrooms", "area", "district"],
     filters: [["Todos", () => true], ["Venda", has("deal", "Venda")], ["Aluguel", has("deal", "Aluguel")],
       ["Apartamento", has("type", "Apartamento")], ["Casa", has("type", "Casa")], ["2+ quartos", atLeast("bedrooms", 2)],
       ["3+ quartos", atLeast("bedrooms", 3)]],
     priceSuffix: (s) => (s.deal === "Aluguel" ? "/mês" : ""),
+    license: "CRECI",
+    profile: {
+      tab: "Perfil", heading: "Seu perfil", nameLabel: "Seu nome ou da imobiliária", namePlaceholder: "Ex.: Ana Souza Corretora",
+      bioPlaceholder: "Corretora em Caxias do Sul. Venda e aluguel, atendo pelo WhatsApp.", whatsappLabel: "Seu WhatsApp", save: "Salvar perfil",
+    },
   },
 ];
 

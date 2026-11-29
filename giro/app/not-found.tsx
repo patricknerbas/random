@@ -1,13 +1,14 @@
 import Link from "next/link";
 import "./landing.css";
+import { BRAND } from "@/lib/brand";
 
 export default function NotFound() {
   return (
     <main className="lp">
-      <div className="mark"><i aria-hidden="true" />giro</div>
+      <div className="mark"><i aria-hidden="true" />{BRAND.name.toLowerCase()}</div>
       <h1>Vitrine não encontrada</h1>
-      <p className="lede">Confira se o link está certo. Se a loja mudou de nome, peça o link novo para ela.</p>
-      <Link className="btn primary" href="/">Conhecer o Giro</Link>
+      <p className="lede">Confira se o link está certo. Se o nome mudou, peça o link novo.</p>
+      <Link className="btn primary" href="/">Conhecer {BRAND.name === "Morada" ? "a" : "o"} {BRAND.name}</Link>
     </main>
   );
 }

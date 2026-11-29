@@ -6,7 +6,8 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { PHOTO_BUCKET, photoUrl } from "@/lib/photos";
 import { cleanHandle } from "@/lib/handles";
 import OwnerNav from "@/components/OwnerNav";
-import { brl, itemName, niche, NICHES, tileLine, type Field, type Specs } from "@/lib/niches";
+import { BRAND } from "@/lib/brand";
+import { brl, itemName, niche, NICHES, profile, tileLine, type Field, type Specs } from "@/lib/niches";
 import { deleteCar, saveCar, saveDealer, signOut, type DealerInput } from "./actions";
 
 type Car = { id?: string; title: string; price: number; specs: Specs; perks: string[]; description: string; sold: boolean; photos: string[] };
@@ -74,9 +75,10 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
   const say = (t: string) => { setToast(t); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(""), 2800); };
 
   // ---------- store ----------
-  const [store, setStore] = useState<DealerInput>(dealer ?? { name: "", handle: "", bio: "", city: "", hours: "", whatsapp: "", address: "", niche: NICHES[0].id });
+  const [store, setStore] = useState<DealerInput>(dealer ?? { name: "", handle: "", bio: "", city: "", hours: "", whatsapp: "", address: "", niche: BRAND.niche ?? NICHES[0].id, license: "" });
   const n = niche(dealer?.niche ?? store.niche); // the saved store type drives the item screens
   const art = n.female ? "a" : "o";
+  const formNiche = niche(store.niche), pf = profile(formNiche);
   const [storeErr, setStoreErr] = useState("");
   const [savingStore, startStore] = useTransition();
   const set = (k: keyof DealerInput, v: string) => setStore((s) => ({ ...s, [k]: v }));
@@ -87,7 +89,7 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
     startStore(async () => {
       const r = await saveDealer({ ...store, whatsapp: digits(store.whatsapp) });
       if (!r.ok) { setStoreErr(r.error); return; }
-      setStoreErr(""); say("Loja salva."); router.refresh();
+      setStoreErr(""); say("Salvo."); router.refresh();
       if (!dealer) setTab("cars");
     });
   }
@@ -117,7 +119,7 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
   useEffect(() => { document.body.style.overflow = car ? "hidden" : ""; }, [car]);
 
   function openEditor(c?: Car) {
-    if (!dealer) { setTab("store"); say("Cadastre os dados da loja primeiro."); return; }
+    if (!dealer) { setTab("store"); say(`Preencha ${pf.heading.toLowerCase()} primeiro.`); return; }
     setMenu(false);
     setCar(c ? structuredClone(c) : { ...EMPTY }); setAdded([]); setCarErr(""); setArmed(false);
   }
@@ -194,7 +196,7 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
       <div className="wrap">
         <header className="ig">
           <button className="icon" type="button" aria-label={`Cadastrar ${n.one}`} onClick={() => openEditor()}><Icon d={I.plus} /></button>
-          <div className="title">{dealer ? <>@{dealer.handle}</> : <span className="mark"><i aria-hidden="true" />giro</span>}</div>
+          <div className="title">{dealer ? <>@{dealer.handle}</> : <span className="mark"><i aria-hidden="true" />{BRAND.name.toLowerCase()}</span>}</div>
           <button className="icon" type="button" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}><Icon d={I.menu} /></button>
         </header>
         {menu ? (
@@ -236,26 +238,33 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
         ) : (
           <section>
             <form className="card" onSubmit={submitStore} noValidate>
-              <h2>Sua loja</h2>
-              <label className="f" htmlFor="sName">Nome da loja<input id="sName" maxLength={40} placeholder="Ex.: Serra Seminovos" value={store.name} onChange={(e) => set("name", e.target.value)} /></label>
+              <h2>{pf.heading}</h2>
+              <label className="f" htmlFor="sName">{pf.nameLabel}<input id="sName" maxLength={40} placeholder={pf.namePlaceholder} value={store.name} onChange={(e) => set("name", e.target.value)} /></label>
+{BRAND.niche ? null : (
               <label className="f" htmlFor="sNiche">O que você vende
                 <select id="sNiche" value={store.niche} onChange={(e) => set("niche", e.target.value)}>
                   {NICHES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </select>
                 {dealer && store.niche !== dealer.niche && cars.length ? <span className="opt">Os campos dos itens já cadastrados mudam para os de {niche(store.niche).name.toLowerCase()}. Os dados atuais ficam guardados.</span> : null}
               </label>
+              )}
+              {formNiche.license ? (
+                <label className="f" htmlFor="sLicense">{formNiche.license} <span className="opt">(aparece abaixo do seu nome)</span>
+                  <input id="sLicense" maxLength={20} placeholder="12345-F" value={store.license} onChange={(e) => set("license", e.target.value)} />
+                </label>
+              ) : null}
               <label className="f" htmlFor="sHandle">Nome no link <span className="opt">(letras, números e ponto)</span>
-                <input id="sHandle" maxLength={30} autoCapitalize="none" placeholder={cleanHandle(store.name) || "serraseminovos"} value={store.handle} onChange={(e) => set("handle", cleanHandle(e.target.value))} />
+                <input id="sHandle" maxLength={30} autoCapitalize="none" placeholder={cleanHandle(store.name) || cleanHandle(pf.namePlaceholder.replace(/^Ex\.: /, ""))} value={store.handle} onChange={(e) => set("handle", cleanHandle(e.target.value))} />
               </label>
-              <label className="f" htmlFor="sBio">Descrição <span className="opt">(aparece no topo da vitrine)</span><textarea id="sBio" maxLength={160} placeholder="Seminovos revisados, com garantia. Financiamos em até 60x." value={store.bio} onChange={(e) => set("bio", e.target.value)} /></label>
+              <label className="f" htmlFor="sBio">Descrição <span className="opt">(aparece no topo da vitrine)</span><textarea id="sBio" maxLength={160} placeholder={pf.bioPlaceholder} value={store.bio} onChange={(e) => set("bio", e.target.value)} /></label>
               <div className="row2">
                 <label className="f" htmlFor="sCity">Cidade<input id="sCity" maxLength={40} placeholder="Caxias do Sul · RS" value={store.city} onChange={(e) => set("city", e.target.value)} /></label>
                 <label className="f" htmlFor="sHours">Horário<input id="sHours" maxLength={40} placeholder="Seg–Sáb 9h–18h" value={store.hours} onChange={(e) => set("hours", e.target.value)} /></label>
               </div>
-              <label className="f" htmlFor="sWhats">WhatsApp da loja<input id="sWhats" inputMode="tel" maxLength={16} placeholder="(54) 99999-0000" value={maskPhone(store.whatsapp)} onChange={(e) => set("whatsapp", digits(e.target.value))} /></label>
+              <label className="f" htmlFor="sWhats">{pf.whatsappLabel}<input id="sWhats" inputMode="tel" maxLength={16} placeholder="(54) 99999-0000" value={maskPhone(store.whatsapp)} onChange={(e) => set("whatsapp", digits(e.target.value))} /></label>
               <label className="f" htmlFor="sAddr">Endereço <span className="opt">(para o botão “Mapa”)</span><input id="sAddr" maxLength={120} placeholder="Rua, número, bairro" value={store.address} onChange={(e) => set("address", e.target.value)} /></label>
               {storeErr ? <p className="err" role="alert">{storeErr}</p> : null}
-              <button className="btn primary block" type="submit" disabled={savingStore}>{savingStore ? "Salvando…" : "Salvar loja"}</button>
+              <button className="btn primary block" type="submit" disabled={savingStore}>{savingStore ? "Salvando…" : pf.save}</button>
             </form>
             {dealer ? (
               <div className="card" style={{ marginTop: 14 }}>
@@ -269,7 +278,7 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
 
       </div>
 
-      <OwnerNav active={tab} label={n.name} handle={dealer?.handle ?? null} onCars={() => { setTab("cars"); setMenu(false); }} onNew={() => openEditor()} onStore={() => { setTab("store"); setMenu(false); }} />
+      <OwnerNav active={tab} label={n.name} storeLabel={profile(n).tab} handle={dealer?.handle ?? null} onCars={() => { setTab("cars"); setMenu(false); }} onNew={() => openEditor()} onStore={() => { setTab("store"); setMenu(false); }} />
 
       {car ? (
         <>

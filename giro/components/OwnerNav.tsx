@@ -18,12 +18,13 @@ type Active = "cars" | "store" | "showroom";
 type Props = {
   active: Active;
   label?: string; // what the store sells: "Carros", "Imóveis"…
+  storeLabel?: string; // "Loja", or "Perfil" for a real-estate agent
   handle: string | null;
   // inside the panel these switch screens in place; elsewhere the menu links into the panel
   onCars?: () => void; onNew?: () => void; onStore?: () => void;
 };
 
-export default function OwnerNav({ active, label = "Carros", handle, onCars, onNew, onStore }: Props) {
+export default function OwnerNav({ active, label = "Carros", storeLabel = "Loja", handle, onCars, onNew, onStore }: Props) {
   const cur = (a: Active) => (active === a ? "page" : undefined);
   const item = (a: Active | null, label: string, d: string, href: string, fn?: () => void) =>
     fn ? (
@@ -36,7 +37,7 @@ export default function OwnerNav({ active, label = "Carros", handle, onCars, onN
       {item("cars", label, D.grid, "/painel", onCars)}
       {item(null, "Novo", D.plusSq, "/painel?novo=1", onNew)}
       {handle ? item("showroom", "Vitrine", D.eye, `/${handle}`) : <button type="button" disabled><NavIcon d={D.eye} /><span>Vitrine</span></button>}
-      {item("store", "Loja", D.store, "/painel?aba=loja", onStore)}
+      {item("store", storeLabel, D.store, "/painel?aba=loja", onStore)}
     </nav>
   );
 }

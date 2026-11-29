@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import OwnerNav from "@/components/OwnerNav";
 import { isOwner } from "./owner";
-import { brl, itemName, niche, specList, tileLine, type Specs } from "@/lib/niches";
+import { BRAND } from "@/lib/brand";
+import { brl, itemName, niche, profile, specList, tileLine, type Specs } from "@/lib/niches";
 
-export type ShowDealer = { name: string; handle: string; bio: string; city: string; hours: string; whatsapp: string; address: string; niche: string };
+export type ShowDealer = { name: string; handle: string; bio: string; city: string; hours: string; whatsapp: string; address: string; niche: string; license: string };
 export type ShowCar = { id: string; title: string; price: number; specs: Specs; perks: string[]; description: string | null; sold: boolean; photos: string[] };
 
 const CarIcon = () => (
@@ -84,7 +85,7 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
     <>
       <div className={`page${owner ? " owned" : ""}`}>
         <div className="top">
-          <a className="mark" href="/" aria-label="Giro" style={{ color: "inherit", textDecoration: "none" }}><i aria-hidden="true" />giro</a>
+          <a className="mark" href="/" aria-label={BRAND.name} style={{ color: "inherit", textDecoration: "none" }}><i aria-hidden="true" />{BRAND.name.toLowerCase()}</a>
           <div className="handle">{dealer.handle}</div>
           <button className="iconbtn" type="button" aria-label="Compartilhar vitrine" onClick={() => share(`Olha a vitrine da ${dealer.name}`)}><ShareIcon /></button>
         </div>
@@ -99,6 +100,7 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
           </div>
           <div className="who">
             <h1>{dealer.name}</h1>
+            {dealer.license && n.license ? <p className="license">{n.license} {dealer.license}</p> : null}
             {dealer.bio ? <p style={{ whiteSpace: "pre-line" }}>{dealer.bio}</p> : null}
             {loc ? <div className="loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>{loc}</div> : null}
           </div>
@@ -128,7 +130,7 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
             </button>
           )) : <p className="empty">{cars.length ? `Nenhum ${n.one} nesse filtro.` : `Esta loja ainda não cadastrou ${n.many}.`}</p>}
         </div>
-        <p className="foot">Vitrine feita com <a href="/">Giro</a>. Quer uma para sua loja?</p>
+        <p className="foot">Vitrine feita com <a href="/">{BRAND.name}</a>. {BRAND.footer}</p>
       </div>
 
       <section className={`sheet${current ? " open" : ""}`} aria-hidden={!current}>
@@ -177,7 +179,7 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
         </div>
       </div>
       {toast ? <div className="toast" role="status">{toast}</div> : null}
-      {owner && !current ? <OwnerNav active="showroom" label={n.name} handle={dealer.handle} /> : null}
+      {owner && !current ? <OwnerNav active="showroom" label={n.name} storeLabel={profile(n).tab} handle={dealer.handle} /> : null}
     </>
   );
 }

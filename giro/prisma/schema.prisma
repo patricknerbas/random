@@ -21,6 +21,7 @@ model Dealer {
   whatsapp  String? // digits with country code, e.g. 5551988887777
   address   String?
   niche     String   @default("carros") // which kind of store: carros, motos, celulares, imoveis (lib/niches.ts)
+  license   String? // professional registry number, e.g. a real-estate agent's CRECI
   cars      Car[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

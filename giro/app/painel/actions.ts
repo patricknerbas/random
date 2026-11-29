@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
 import { cleanHandle, RESERVED } from "@/lib/handles";
 import { PHOTO_BUCKET } from "@/lib/photos";
+import { BRAND } from "@/lib/brand";
 import { cleanSpecs, niche, NICHES, type Specs } from "@/lib/niches";
 
 export type Result<T = {}> = ({ ok: true } & T) | { ok: false; error: string };
@@ -15,7 +16,7 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice
 const int = (v: unknown) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? n : null; };
 
 // ---------- store ----------
-export type DealerInput = { name: string; handle: string; bio: string; city: string; hours: string; whatsapp: string; address: string; niche: string };
+export type DealerInput = { name: string; handle: string; bio: string; city: string; hours: string; whatsapp: string; address: string; niche: string; license: string };
 
 export async function saveDealer(input: DealerInput): Promise<Result<{ handle: string }>> {
   const user = await currentUser();
@@ -35,7 +36,9 @@ export async function saveDealer(input: DealerInput): Promise<Result<{ handle: s
   const data = {
     name, handle, bio: str(input.bio, 160) || null, city: str(input.city, 40) || null, hours: str(input.hours, 40) || null,
     whatsapp: phone ? "55" + phone : null, address: str(input.address, 120) || null,
-    niche: NICHES.some((n) => n.id === input.niche) ? input.niche : niche(null).id,
+    // a single-niche brand (e.g. Morada for real estate) always saves its own niche
+    niche: BRAND.niche ?? (NICHES.some((n) => n.id === input.niche) ? input.niche : niche(null).id),
+    license: str(input.license, 20) || null,
   };
   await prisma.dealer.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
   if (before && before.handle !== handle) revalidatePath(`/${before.handle}`);
