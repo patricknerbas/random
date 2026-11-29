@@ -6,15 +6,12 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { PHOTO_BUCKET, photoUrl } from "@/lib/photos";
 import { cleanHandle } from "@/lib/handles";
 import OwnerNav from "@/components/OwnerNav";
+import { brl, itemName, niche, NICHES, tileLine, type Field, type Specs } from "@/lib/niches";
 import { deleteCar, saveCar, saveDealer, signOut, type DealerInput } from "./actions";
 
-type Car = {
-  id?: string; title: string; price: number; year: number | null; km: number | null; gear: string; fuel: string; body: string;
-  color: string; perks: string[]; description: string; sold: boolean; photos: string[];
-};
+type Car = { id?: string; title: string; price: number; specs: Specs; perks: string[]; description: string; sold: boolean; photos: string[] };
 type Props = { userId: string; email: string; dealer: DealerInput | null; cars: Car[] };
 
-const brl = (n: number) => (n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const digits = (v: string) => String(v || "").replace(/\D/g, "");
 const grp = (v: string) => { const d = digits(v); return d ? Number(d).toLocaleString("pt-BR") : ""; };
 const maskPhone = (v: string) => {
@@ -45,7 +42,29 @@ const Icon = ({ d }: { d: string }) => (
   <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
 
-const EMPTY: Car = { title: "", price: 0, year: null, km: null, gear: "Manual", fuel: "Flex", body: "Hatch", color: "", perks: [], description: "", sold: false, photos: [] };
+const EMPTY: Car = { title: "", price: 0, specs: {}, perks: [], description: "", sold: false, photos: [] };
+
+// one input per niche field: numbers get the numeric keypad and 72.000-style grouping, lists become selects
+function SpecInput({ f, value, onChange }: { f: Field; value: string | number | undefined; onChange: (v: string | number | undefined) => void }) {
+  const id = `spec-${f.key}`;
+  const label = f.kind === "int" && f.unit && f.unit[1] !== "%" && f.unit[1] !== f.label.toLowerCase() && !/^(quarto|banheiro|vaga)/.test(f.unit[1]) ? `${f.label} (${f.unit[1]})` : f.kind === "int" && f.unit?.[1] === "%" ? `${f.label} (%)` : f.label;
+  return (
+    <label className={`f${f.wide ? " wide" : ""}`} htmlFor={id}>{label}
+      {f.kind === "select" ? (
+        <select id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || undefined)}>
+          <option value="">—</option>
+          {f.options!.map((o) => <option key={o}>{o}</option>)}
+        </select>
+      ) : f.kind === "text" ? (
+        <input id={id} maxLength={f.max ?? 40} placeholder={f.placeholder} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
+      ) : (
+        <input id={id} inputMode="numeric" maxLength={12} placeholder={f.placeholder}
+          value={value ? (f.thousands || f.kind === "money" ? Number(value).toLocaleString("pt-BR") : String(value)) : ""}
+          onChange={(e) => onChange(Number(digits(e.target.value)) || undefined)} />
+      )}
+    </label>
+  );
+}
 
 export default function Panel({ userId, email, dealer, cars }: Props) {
   const router = useRouter();
@@ -55,7 +74,9 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
   const say = (t: string) => { setToast(t); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(""), 2800); };
 
   // ---------- store ----------
-  const [store, setStore] = useState<DealerInput>(dealer ?? { name: "", handle: "", bio: "", city: "", hours: "", whatsapp: "", address: "" });
+  const [store, setStore] = useState<DealerInput>(dealer ?? { name: "", handle: "", bio: "", city: "", hours: "", whatsapp: "", address: "", niche: NICHES[0].id });
+  const n = niche(dealer?.niche ?? store.niche); // the saved store type drives the item screens
+  const art = n.female ? "a" : "o";
   const [storeErr, setStoreErr] = useState("");
   const [savingStore, startStore] = useTransition();
   const set = (k: keyof DealerInput, v: string) => setStore((s) => ({ ...s, [k]: v }));
@@ -79,6 +100,12 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
   const [armed, setArmed] = useState(false);
   const [savingCar, startCar] = useTransition();
   const upd = (patch: Partial<Car>) => setCar((c) => (c ? { ...c, ...patch } : c));
+  const updSpec = (k: string, v: string | number | undefined) => setCar((c) => {
+    if (!c) return c;
+    const specs = { ...c.specs };
+    if (v === undefined || v === "") delete specs[k]; else specs[k] = v;
+    return { ...c, specs };
+  });
 
   useEffect(() => {
     const q = new URLSearchParams(location.search);
@@ -137,7 +164,7 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
     startCar(async () => {
       const r = await saveCar(car);
       if (!r.ok) { setCarErr(r.error); return; }
-      setCar(null); say("Carro salvo. Já aparece na vitrine."); router.refresh();
+      setCar(null); say(`${n.one[0].toUpperCase() + n.one.slice(1)} salv${art}. Já aparece na vitrine.`); router.refresh();
     });
   }
 
@@ -149,7 +176,7 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
       if (added.length) await supabaseBrowser().storage.from(PHOTO_BUCKET).remove(added);
       const r = await deleteCar(id);
       if (!r.ok) { setCarErr(r.error); return; }
-      setCar(null); say("Carro excluído."); router.refresh();
+      setCar(null); say(`${n.one[0].toUpperCase() + n.one.slice(1)} excluíd${art}.`); router.refresh();
     });
   }
 
@@ -166,7 +193,7 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
     <>
       <div className="wrap">
         <header className="ig">
-          <button className="icon" type="button" aria-label="Cadastrar carro" onClick={() => openEditor()}><Icon d={I.plus} /></button>
+          <button className="icon" type="button" aria-label={`Cadastrar ${n.one}`} onClick={() => openEditor()}><Icon d={I.plus} /></button>
           <div className="title">{dealer ? <>@{dealer.handle}</> : <span className="mark"><i aria-hidden="true" />giro</span>}</div>
           <button className="icon" type="button" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}><Icon d={I.menu} /></button>
         </header>
@@ -181,27 +208,27 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
           <section>
             {cars.length ? (
               <div className="tabs" role="tablist">
-                <button className="tab" role="tab" type="button" aria-selected={view === "sale"} onClick={() => setView("sale")}>À venda · {sale}</button>
-                <button className="tab" role="tab" type="button" aria-selected={view === "sold"} onClick={() => setView("sold")}>Vendidos · {cars.length - sale}</button>
+                <button className="tab" role="tab" type="button" aria-selected={view === "sale"} onClick={() => setView("sale")}>{n.available[1]} · {sale}</button>
+                <button className="tab" role="tab" type="button" aria-selected={view === "sold"} onClick={() => setView("sold")}>{n.gone[1]} · {cars.length - sale}</button>
               </div>
-            ) : <h1 style={{ margin: "6px 0 14px" }}>Seus carros</h1>}
+            ) : <h1 style={{ margin: "6px 0 14px" }}>Seus {n.many}</h1>}
             <div className="list">
               {shown.length ? shown.map((c) => (
                 <button key={c.id} type="button" className="car" onClick={() => openEditor(c)}>
                   {c.photos[0] ? <img src={photoUrl(c.photos[0])} alt="" /> : <span className="noimg">Sem foto</span>}
                   <span>
-                    <b>{c.title}{c.year ? ` ${c.year}` : ""}</b>
-                    <small>{brl(c.price)}{c.km ? ` · ${c.km.toLocaleString("pt-BR")} km` : ""} · {c.photos.length} foto{c.photos.length === 1 ? "" : "s"}</small>
+                    <b>{itemName(n, c)}</b>
+                    <small>{[brl(c.price), tileLine(n, c), `${c.photos.length} foto${c.photos.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</small>
                   </span>
-                  <span className={`pill${c.sold ? " sold" : ""}`}>{c.sold ? "Vendido" : "À venda"}</span>
+                  <span className={`pill${c.sold ? " sold" : ""}`}>{c.sold ? n.gone[0] : n.available[0]}</span>
                 </button>
               )) : cars.length ? (
-                <p className="muted" style={{ textAlign: "center", padding: "30px 0" }}>{view === "sold" ? "Nenhum carro vendido ainda. Marque “Carro vendido” ao editar um carro." : "Nenhum carro à venda agora. Toque no + para cadastrar."}</p>
+                <p className="muted" style={{ textAlign: "center", padding: "30px 0" }}>{view === "sold" ? `Nenhum ${n.one} ${n.gone[0].toLowerCase()} ainda. Marque “${n.gone[0]}” ao editar.` : `Nenhum ${n.one} ${n.available[0].toLowerCase()} agora. Toque no + para cadastrar.`}</p>
               ) : (
                 <div className="empty">
-                  <b>Nenhum carro ainda</b>
-                  <p className="muted">Cadastre o primeiro carro com fotos, preço e detalhes. Leva uns 2 minutos.</p>
-                  <button className="btn primary" type="button" onClick={() => openEditor()}>Cadastrar primeiro carro</button>
+                  <b>Nenhum {n.one} ainda</b>
+                  <p className="muted">Cadastre {n.female ? "a primeira" : "o primeiro"} {n.one} com fotos, preço e detalhes. Leva uns 2 minutos.</p>
+                  <button className="btn primary" type="button" onClick={() => openEditor()}>Cadastrar {n.female ? "a primeira" : "o primeiro"} {n.one}</button>
                 </div>
               )}
             </div>
@@ -211,6 +238,12 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
             <form className="card" onSubmit={submitStore} noValidate>
               <h2>Sua loja</h2>
               <label className="f" htmlFor="sName">Nome da loja<input id="sName" maxLength={40} placeholder="Ex.: Serra Seminovos" value={store.name} onChange={(e) => set("name", e.target.value)} /></label>
+              <label className="f" htmlFor="sNiche">O que você vende
+                <select id="sNiche" value={store.niche} onChange={(e) => set("niche", e.target.value)}>
+                  {NICHES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+                {dealer && store.niche !== dealer.niche && cars.length ? <span className="opt">Os campos dos itens já cadastrados mudam para os de {niche(store.niche).name.toLowerCase()}. Os dados atuais ficam guardados.</span> : null}
+              </label>
               <label className="f" htmlFor="sHandle">Nome no link <span className="opt">(letras, números e ponto)</span>
                 <input id="sHandle" maxLength={30} autoCapitalize="none" placeholder={cleanHandle(store.name) || "serraseminovos"} value={store.handle} onChange={(e) => set("handle", cleanHandle(e.target.value))} />
               </label>
@@ -236,15 +269,15 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
 
       </div>
 
-      <OwnerNav active={tab} handle={dealer?.handle ?? null} onCars={() => { setTab("cars"); setMenu(false); }} onNew={() => openEditor()} onStore={() => { setTab("store"); setMenu(false); }} />
+      <OwnerNav active={tab} label={n.name} handle={dealer?.handle ?? null} onCars={() => { setTab("cars"); setMenu(false); }} onNew={() => openEditor()} onStore={() => { setTab("store"); setMenu(false); }} />
 
       {car ? (
         <>
-          <section className="editor" aria-label="Editar carro">
+          <section className="editor" aria-label={`Editar ${n.one}`}>
             <div className="wrap">
               <header>
                 <button className="btn" type="button" onClick={cancelEditor} aria-label="Voltar">←</button>
-                <h1 style={{ flex: 1 }}>{car.id ? "Editar carro" : "Novo carro"}</h1>
+                <h1 style={{ flex: 1 }}>{car.id ? `Editar ${n.one}` : `Nov${art} ${n.one}`}</h1>
               </header>
               <form noValidate style={{ display: "flex", flexDirection: "column", gap: 14 }} onSubmit={(e) => { e.preventDefault(); submitCar(); }}>
                 <div className="card">
@@ -263,47 +296,40 @@ export default function Panel({ userId, email, dealer, cars }: Props) {
                       </div>
                     ))}
                     {car.photos.length < 30 ? (
-                      <label className="add"><b>+</b>{car.photos.length ? "Adicionar fotos" : "Adicionar fotos do carro"}
+                      <label className="add"><b>+</b>{car.photos.length ? "Adicionar fotos" : `Adicionar fotos d${art} ${n.one}`}
                         <input type="file" accept="image/*" multiple aria-label="Adicionar fotos" onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
                       </label>
                     ) : null}
                   </div>
                   <ul className="tips">
                     <li>A primeira foto é a <b>capa</b> da vitrine. Toque em <b>★</b> para trocar a capa e em ‹ › para mudar a ordem.</li>
-                    <li>Boas fotos: frente, traseira, laterais, interior, painel com km, motor e porta-malas.</li>
+                    {n.tips.map((t) => <li key={t}>{t}</li>)}
                   </ul>
                 </div>
                 <div className="card">
-                  <h2>O carro</h2>
-                  <label className="f" htmlFor="cTitle">Título<input id="cTitle" maxLength={50} placeholder="Ex.: Onix 1.0 LT, Corolla 2.0 XEi" value={car.title} onChange={(e) => upd({ title: e.target.value })} /></label>
-                  <div className="row3">
-                    <label className="f" htmlFor="cYear">Ano<input id="cYear" inputMode="numeric" maxLength={4} placeholder="2019" value={car.year ?? ""} onChange={(e) => upd({ year: Number(digits(e.target.value).slice(0, 4)) || null })} /></label>
-                    <label className="f" htmlFor="cKm">Km<input id="cKm" inputMode="numeric" maxLength={9} placeholder="54.000" value={car.km ? car.km.toLocaleString("pt-BR") : ""} onChange={(e) => upd({ km: Number(digits(e.target.value)) || null })} /></label>
-                    <label className="f" htmlFor="cPrice">Preço (R$)<input id="cPrice" inputMode="numeric" maxLength={11} placeholder="58.900" value={car.price ? grp(String(car.price)) : ""} onChange={(e) => upd({ price: Number(digits(e.target.value)) || 0 })} /></label>
+                  <h2>{n.one[0].toUpperCase() + n.one.slice(1)}</h2>
+                  <label className="f" htmlFor="cTitle">Título<input id="cTitle" maxLength={60} placeholder={n.titlePlaceholder} value={car.title} onChange={(e) => upd({ title: e.target.value })} /></label>
+                  <label className="f" htmlFor="cPrice">{n.priceLabel}<input id="cPrice" inputMode="numeric" maxLength={13} placeholder={n.pricePlaceholder} value={car.price ? grp(String(car.price)) : ""} onChange={(e) => upd({ price: Number(digits(e.target.value)) || 0 })} /></label>
+                  <div className="fields">
+                    {n.fields.map((f) => <SpecInput key={f.key} f={f} value={car.specs[f.key]} onChange={(v) => updSpec(f.key, v)} />)}
                   </div>
-                  <div className="row3">
-                    <label className="f" htmlFor="cGear">Câmbio<select id="cGear" value={car.gear} onChange={(e) => upd({ gear: e.target.value })}>{["Manual", "Automático", "CVT"].map((o) => <option key={o}>{o}</option>)}</select></label>
-                    <label className="f" htmlFor="cFuel">Combustível<select id="cFuel" value={car.fuel} onChange={(e) => upd({ fuel: e.target.value })}>{["Flex", "Gasolina", "Diesel", "Híbrido", "Elétrico"].map((o) => <option key={o}>{o}</option>)}</select></label>
-                    <label className="f" htmlFor="cBody">Carroceria<select id="cBody" value={car.body} onChange={(e) => upd({ body: e.target.value })}>{["Hatch", "Sedã", "SUV", "Picape", "Outro"].map((o) => <option key={o}>{o}</option>)}</select></label>
-                  </div>
-                  <label className="f" htmlFor="cColor">Cor<input id="cColor" maxLength={20} placeholder="Prata" value={car.color} onChange={(e) => upd({ color: e.target.value })} /></label>
                 </div>
                 <div className="card">
                   <h2>Detalhes</h2>
                   <label className="f" htmlFor="cPerks">Destaques <span className="opt">(um por linha)</span>
-                    <textarea id="cPerks" placeholder={"Único dono\nRevisões em dia\nIPVA pago"} value={car.perks.join("\n")} onChange={(e) => upd({ perks: e.target.value.split("\n") })} />
+                    <textarea id="cPerks" placeholder={n.perksPlaceholder} value={car.perks.join("\n")} onChange={(e) => upd({ perks: e.target.value.split("\n") })} />
                   </label>
-                  <label className="f" htmlFor="cDesc">Descrição<textarea id="cDesc" maxLength={800} placeholder="Estado do carro, opcionais, histórico…" value={car.description} onChange={(e) => upd({ description: e.target.value })} /></label>
-                  <label className="toggle" htmlFor="cSold"><input type="checkbox" id="cSold" checked={car.sold} onChange={(e) => upd({ sold: e.target.checked })} /> Carro vendido</label>
+                  <label className="f" htmlFor="cDesc">Descrição<textarea id="cDesc" maxLength={800} placeholder={n.descPlaceholder} value={car.description} onChange={(e) => upd({ description: e.target.value })} /></label>
+                  <label className="toggle" htmlFor="cSold"><input type="checkbox" id="cSold" checked={car.sold} onChange={(e) => upd({ sold: e.target.checked })} /> {n.one[0].toUpperCase() + n.one.slice(1)} {n.gone[0].toLowerCase()}</label>
                 </div>
-                {car.id ? <button className="btn danger block" type="button" onClick={removeCar} disabled={savingCar}>{armed ? "Toque de novo para excluir" : "Excluir carro"}</button> : null}
+                {car.id ? <button className="btn danger block" type="button" onClick={removeCar} disabled={savingCar}>{armed ? "Toque de novo para excluir" : `Excluir ${n.one}`}</button> : null}
               </form>
             </div>
           </section>
           <div className="savebar">
             <div>
               <button className="btn" type="button" onClick={cancelEditor} disabled={savingCar}>Cancelar</button>
-              <button className="btn primary" type="button" onClick={submitCar} disabled={savingCar || !!busy}>{savingCar ? "Salvando…" : "Salvar carro"}</button>
+              <button className="btn primary" type="button" onClick={submitCar} disabled={savingCar || !!busy}>{savingCar ? "Salvando…" : "Salvar"}</button>
             </div>
             {carErr ? <p className="err" role="alert" style={{ maxWidth: 608, margin: "6px auto 0" }}>{carErr}</p> : null}
           </div>

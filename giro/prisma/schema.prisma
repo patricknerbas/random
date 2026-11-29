@@ -1,4 +1,5 @@
-// Giro: dealers (stores), their cars and the cars' photos.
+// Giro: dealers (stores), the items they sell and the items' photos.
+// "Car" is the historical name of the item table: it holds cars, motorcycles, phones, properties… (see lib/niches.ts).
 generator client {
   provider = "prisma-client-js"
 }
@@ -19,6 +20,7 @@ model Dealer {
   hours     String?
   whatsapp  String? // digits with country code, e.g. 5551988887777
   address   String?
+  niche     String   @default("carros") // which kind of store: carros, motos, celulares, imoveis (lib/niches.ts)
   cars      Car[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -30,12 +32,7 @@ model Car {
   dealer      Dealer   @relation(fields: [dealerId], references: [id], onDelete: Cascade)
   title       String
   price       Int // whole reais
-  year        Int?
-  km          Int?
-  gear        String?
-  fuel        String?
-  body        String?
-  color       String?
+  specs       Json     @default("{}") // the niche's fields, e.g. {"year":2019,"km":72000,"gear":"Manual"}
   perks       String[]
   description String?
   sold        Boolean  @default(false)

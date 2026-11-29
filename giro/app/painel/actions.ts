@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { currentUser, supabaseServer } from "@/lib/supabase/server";
 import { cleanHandle, RESERVED } from "@/lib/handles";
 import { PHOTO_BUCKET } from "@/lib/photos";
+import { cleanSpecs, niche, NICHES, type Specs } from "@/lib/niches";
 
 export type Result<T = {}> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -14,7 +15,7 @@ const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice
 const int = (v: unknown) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? n : null; };
 
 // ---------- store ----------
-export type DealerInput = { name: string; handle: string; bio: string; city: string; hours: string; whatsapp: string; address: string };
+export type DealerInput = { name: string; handle: string; bio: string; city: string; hours: string; whatsapp: string; address: string; niche: string };
 
 export async function saveDealer(input: DealerInput): Promise<Result<{ handle: string }>> {
   const user = await currentUser();
@@ -34,6 +35,7 @@ export async function saveDealer(input: DealerInput): Promise<Result<{ handle: s
   const data = {
     name, handle, bio: str(input.bio, 160) || null, city: str(input.city, 40) || null, hours: str(input.hours, 40) || null,
     whatsapp: phone ? "55" + phone : null, address: str(input.address, 120) || null,
+    niche: NICHES.some((n) => n.id === input.niche) ? input.niche : niche(null).id,
   };
   await prisma.dealer.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data }, update: data });
   if (before && before.handle !== handle) revalidatePath(`/${before.handle}`);
@@ -42,15 +44,11 @@ export async function saveDealer(input: DealerInput): Promise<Result<{ handle: s
   return { ok: true, handle };
 }
 
-// ---------- cars ----------
+// ---------- items (cars, motorcycles, phones, properties…; the table is still called Car) ----------
 export type CarInput = {
-  id?: string; title: string; price: number; year?: number | null; km?: number | null;
-  gear?: string; fuel?: string; body?: string; color?: string; perks: string[]; description?: string; sold: boolean;
+  id?: string; title: string; price: number; specs: Specs; perks: string[]; description?: string; sold: boolean;
   photos: string[]; // storage paths, cover first
 };
-
-const GEARS = ["Manual", "Automático", "CVT"], FUELS = ["Flex", "Gasolina", "Diesel", "Híbrido", "Elétrico"], BODIES = ["Hatch", "Sedã", "SUV", "Picape", "Outro"];
-const pick = (v: unknown, allowed: string[]) => (typeof v === "string" && allowed.includes(v) ? v : null);
 
 async function removePhotos(paths: string[]) {
   if (!paths.length) return;
@@ -62,17 +60,17 @@ export async function saveCar(input: CarInput): Promise<Result<{ id: string }>> 
   const user = await currentUser();
   if (!user) return { ok: false, error: SESSION_EXPIRED };
   const dealer = await prisma.dealer.findUnique({ where: { userId: user.id } });
-  if (!dealer) return { ok: false, error: "Cadastre os dados da loja antes dos carros." };
+  if (!dealer) return { ok: false, error: "Cadastre os dados da loja primeiro." };
 
-  const title = str(input.title, 50), price = int(input.price);
+  const n = niche(dealer.niche);
+  const title = str(input.title, 60), price = int(input.price);
   const photos = (Array.isArray(input.photos) ? input.photos : []).filter((p) => typeof p === "string").slice(0, 30);
   if (!photos.length) return { ok: false, error: "Adicione pelo menos uma foto." };
   if (!title || !price) return { ok: false, error: "Preencha o título e o preço." };
   if (photos.some((p) => !p.startsWith(`${user.id}/`))) return { ok: false, error: "Foto inválida. Envie as fotos de novo." };
 
   const data = {
-    title, price, year: int(input.year), km: int(input.km),
-    gear: pick(input.gear, GEARS), fuel: pick(input.fuel, FUELS), body: pick(input.body, BODIES), color: str(input.color, 20) || null,
+    title, price, specs: cleanSpecs(n, input.specs),
     perks: (Array.isArray(input.perks) ? input.perks : []).map((p) => str(p, 60)).filter(Boolean).slice(0, 8),
     description: str(input.description, 800) || null, sold: !!input.sold,
   };
@@ -80,7 +78,7 @@ export async function saveCar(input: CarInput): Promise<Result<{ id: string }>> 
   let carId = input.id, removed: string[] = [];
   if (carId) {
     const existing = await prisma.car.findFirst({ where: { id: carId, dealerId: dealer.id }, include: { photos: true } });
-    if (!existing) return { ok: false, error: "Esse carro não foi encontrado." };
+    if (!existing) return { ok: false, error: `Ess${n.female ? "a" : "e"} ${n.one} não foi encontrad${n.female ? "a" : "o"}.` };
     removed = existing.photos.map((p) => p.path).filter((p) => !photos.includes(p));
     await prisma.$transaction([
       prisma.car.update({ where: { id: carId }, data }),
@@ -101,7 +99,7 @@ export async function deleteCar(id: string): Promise<Result> {
   const user = await currentUser();
   if (!user) return { ok: false, error: SESSION_EXPIRED };
   const car = await prisma.car.findFirst({ where: { id, dealer: { userId: user.id } }, include: { photos: true, dealer: true } });
-  if (!car) return { ok: false, error: "Esse carro não foi encontrado." };
+  if (!car) return { ok: false, error: "Não encontrado. Atualize a página." };
   await prisma.car.delete({ where: { id } });
   await removePhotos(car.photos.map((p) => p.path));
   revalidatePath(`/${car.dealer.handle}`);

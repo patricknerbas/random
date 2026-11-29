@@ -3,28 +3,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import OwnerNav from "@/components/OwnerNav";
 import { isOwner } from "./owner";
+import { brl, itemName, niche, specList, tileLine, type Specs } from "@/lib/niches";
 
-export type ShowDealer = { name: string; handle: string; bio: string; city: string; hours: string; whatsapp: string; address: string };
-export type ShowCar = {
-  id: string; title: string; price: number; year: number | null; km: number | null; gear: string | null; fuel: string | null;
-  body: string | null; color: string | null; perks: string[]; description: string | null; sold: boolean; photos: string[];
-};
+export type ShowDealer = { name: string; handle: string; bio: string; city: string; hours: string; whatsapp: string; address: string; niche: string };
+export type ShowCar = { id: string; title: string; price: number; specs: Specs; perks: string[]; description: string | null; sold: boolean; photos: string[] };
 
-const brl = (n: number) => (n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-const km = (n: number | null) => (n ? n.toLocaleString("pt-BR") + " km" : "");
-const name = (c: ShowCar) => `${c.title}${c.year ? " " + c.year : ""}`;
-const FILTERS: [string, (c: ShowCar) => boolean][] = [
-  ["Todos", () => true], ["Sedã", (c) => c.body === "Sedã"], ["Hatch", (c) => c.body === "Hatch"], ["SUV", (c) => c.body === "SUV"],
-  ["Picape", (c) => c.body === "Picape"], ["Até R$ 60 mil", (c) => c.price <= 60000], ["Automático", (c) => c.gear === "Automático"],
-];
 const CarIcon = () => (
   <svg viewBox="0 0 100 50" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" aria-hidden="true">
     <path d="M6 38V28q1-5 8-6l12-2 10-9q3-3 8-3h18q5 0 8 3l8 8 10 2q6 1 6 7v10z" /><circle cx="26" cy="38" r="7" fill="currentColor" /><circle cx="76" cy="38" r="7" fill="currentColor" />
   </svg>
 );
+const PhotoIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M21 16l-5-5-8 8" />
+  </svg>
+);
 const ShareIcon = () => (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>);
 
 export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: ShowCar[] }) {
+  const n = niche(dealer.niche);
+  const art = n.female ? "a" : "o", de = n.female ? "na" : "no";
+  const name = (c: ShowCar) => itemName(n, c);
+  const price = (c: ShowCar) => brl(c.price) + (n.priceSuffix?.(c.specs) ?? "");
+  const Placeholder = n.id === "carros" ? CarIcon : PhotoIcon;
   const [filter, setFilter] = useState(0);
   const [tab, setTab] = useState<"sale" | "sold">("sale");
   const [current, setCurrent] = useState<ShowCar | null>(null);
@@ -36,7 +37,7 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const say = (t: string) => { setToast(t); clearTimeout(toastTimer.current); toastTimer.current = setTimeout(() => setToast(""), 3500); };
 
-  const list = cars.filter((c) => (tab === "sold") === c.sold).filter(FILTERS[filter][1]);
+  const list = cars.filter((c) => (tab === "sold") === c.sold).filter(n.filters[filter]?.[1] ?? (() => true));
   const initials = dealer.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "•";
   const loc = [dealer.city, dealer.hours].filter(Boolean).join(" · ");
 
@@ -77,7 +78,7 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
     try { await navigator.clipboard.writeText(url); say("Link copiado."); } catch { say(url); }
   };
 
-  const specs = current ? ([["Ano", current.year], ["Km", km(current.km)], ["Câmbio", current.gear], ["Combustível", current.fuel], ["Cor", current.color], ["Carroceria", current.body]] as [string, unknown][]).filter(([, v]) => v) : [];
+  const specs = current ? specList(n, current) : [];
 
   return (
     <>
@@ -91,8 +92,8 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
           <div className="row">
             <div className="avatar"><span>{initials}</span></div>
             <div className="stats">
-              <div><strong>{cars.filter((c) => !c.sold).length}</strong><span>à venda</span></div>
-              <div><strong>{cars.filter((c) => c.sold).length}</strong><span>vendidos</span></div>
+              <div><strong>{cars.filter((c) => !c.sold).length}</strong><span>{n.available[1].toLowerCase()}</span></div>
+              <div><strong>{cars.filter((c) => c.sold).length}</strong><span>{n.gone[1].toLowerCase()}</span></div>
               <div><strong>{cars.reduce((n, c) => n + c.photos.length, 0)}</strong><span>fotos</span></div>
             </div>
           </div>
@@ -110,22 +111,22 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
           </div>
         </section>
 
-        <div className="chips" role="group" aria-label="Filtrar carros">
-          {FILTERS.map(([t], i) => <button key={t} className="chip" type="button" aria-pressed={filter === i} onClick={() => setFilter(i)}>{t}</button>)}
+        <div className="chips" role="group" aria-label={`Filtrar ${n.many}`}>
+          {n.filters.map(([t], i) => <button key={t} className="chip" type="button" aria-pressed={filter === i} onClick={() => setFilter(i)}>{t}</button>)}
         </div>
         <div className="tabs" role="tablist">
-          <button className="tab" role="tab" type="button" aria-selected={tab === "sale"} onClick={() => setTab("sale")}>À venda</button>
-          <button className="tab" role="tab" type="button" aria-selected={tab === "sold"} onClick={() => setTab("sold")}>Vendidos</button>
+          <button className="tab" role="tab" type="button" aria-selected={tab === "sale"} onClick={() => setTab("sale")}>{n.available[1]}</button>
+          <button className="tab" role="tab" type="button" aria-selected={tab === "sold"} onClick={() => setTab("sold")}>{n.gone[1]}</button>
         </div>
         <div className="grid" role="tabpanel">
           {list.length ? list.map((c) => (
-            <button key={c.id} className="tile" type="button" aria-label={`${name(c)}, ${brl(c.price)}`} onClick={() => open(c)}>
-              {c.photos[0] ? <img src={c.photos[0]} alt="" loading="lazy" /> : <span className="ph"><CarIcon />Fotos em breve</span>}
+            <button key={c.id} className="tile" type="button" aria-label={`${name(c)}, ${price(c)}`} onClick={() => open(c)}>
+              {c.photos[0] ? <img src={c.photos[0]} alt="" loading="lazy" /> : <span className="ph"><Placeholder />Fotos em breve</span>}
               {c.photos.length > 1 ? <span className="nph">{c.photos.length} fotos</span> : null}
-              <span className="price">{brl(c.price)}<small>{[c.year, km(c.km)].filter(Boolean).join(" · ")}</small></span>
-              {c.sold ? <span className="sold">VENDIDO</span> : null}
+              <span className="price">{price(c)}<small>{tileLine(n, c)}</small></span>
+              {c.sold ? <span className="sold">{n.gone[0].toUpperCase()}</span> : null}
             </button>
-          )) : <p className="empty">{cars.length ? "Nenhum carro nesse filtro." : "Esta loja ainda não cadastrou carros."}</p>}
+          )) : <p className="empty">{cars.length ? `Nenhum ${n.one} nesse filtro.` : `Esta loja ainda não cadastrou ${n.many}.`}</p>}
         </div>
         <p className="foot">Vitrine feita com <a href="/">Giro</a>. Quer uma para sua loja?</p>
       </div>
@@ -138,13 +139,13 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
               </button>
               <b>{name(current)}</b>
-              <button className="iconbtn" type="button" aria-label="Compartilhar este carro" onClick={() => share(`${name(current)} por ${brl(current.price)}`)}><ShareIcon /></button>
+              <button className="iconbtn" type="button" aria-label="Compartilhar" onClick={() => share(`${name(current)} por ${price(current)}`)}><ShareIcon /></button>
             </div>
             <div className="galwrap">
-              <div className="gal" ref={gal} tabIndex={0} aria-label="Fotos do carro. Deslize para ver mais."
+              <div className="gal" ref={gal} tabIndex={0} aria-label="Fotos. Deslize para ver mais."
                 onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
                 {current.photos.length ? current.photos.map((src, i) => <img key={src} src={src} alt={`Foto ${i + 1} de ${current.photos.length}`} loading={i ? "lazy" : "eager"} draggable={false} />)
-                  : <div className="nophoto"><CarIcon />Fotos em breve</div>}
+                  : <div className="nophoto"><Placeholder />Fotos em breve</div>}
               </div>
               {current.photos.length ? <span className="gcount">{slide + 1}/{current.photos.length}</span> : null}
               {current.photos.length > 1 ? (<>
@@ -155,11 +156,12 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
             {current.photos.length > 1 ? <div className="dots" aria-hidden="true">{current.photos.slice(0, 12).map((_, i) => <i key={i} className={i === Math.min(slide, 11) ? "on" : ""} />)}</div> : null}
             <div className="info">
               <div><h2>{name(current)}</h2></div>
-              <div className="bigprice">{brl(current.price)}<small>ou ~{brl(Math.round(current.price * 0.8 * 0.0235))}/mês em 60x com 20% de entrada (simulação)</small></div>
+              <div className="bigprice">{price(current)}{n.installments === "financing" ? <small>ou ~{brl(Math.round(current.price * 0.8 * 0.0235))}/mês em 60x com 20% de entrada (simulação)</small>
+                : n.installments === "card" ? <small>ou 12x de {brl(Math.ceil(current.price / 12))} no cartão (consulte as condições)</small> : null}</div>
               <div className="specs">{specs.map(([k, v]) => <div key={k}><small>{k}</small><b>{String(v)}</b></div>)}</div>
               {current.perks.length ? (<><p className="h3">Destaques</p><ul className="perks">{current.perks.map((p) => <li key={p}>{p}</li>)}</ul></>) : null}
-              <p className="h3">Sobre o carro</p>
-              <p className="desc">{current.description || "Chame no WhatsApp para receber mais fotos e informações deste carro."}</p>
+              <p className="h3">Sobre {art} {n.one}</p>
+              <p className="desc">{current.description || `Chame no WhatsApp para receber mais fotos e informações dest${n.female ? "a" : "e"} ${n.one}.`}</p>
             </div>
           </div>
         ) : null}
@@ -167,15 +169,15 @@ export default function Showroom({ dealer, cars }: { dealer: ShowDealer; cars: S
       <div className={`cta${current ? " open" : ""}`}>
         <div>
           <button className="btn wa" type="button" onClick={() => current && wa(current.sold
-            ? `Olá! Vi o ${name(current)} (vendido). Me avisem quando chegar um parecido.`
-            : `Olá! Tenho interesse no ${name(current)} de ${brl(current.price)}${current.km ? ` (${km(current.km)})` : ""}. Ainda está disponível?`)}>
-            {current?.sold ? "Avise-me de um parecido" : "Tenho interesse"}
+            ? `Olá! Vi ${art} ${name(current)} (${n.gone[0].toLowerCase()}). Me avisem quando chegar ${n.female ? "uma parecida" : "um parecido"}.`
+            : `Olá! Tenho interesse ${de} ${name(current)} de ${price(current)}${tileLine(n, current) ? ` (${tileLine(n, current)})` : ""}. Ainda está disponível?`)}>
+            {current?.sold ? `Avise-me de ${n.female ? "uma parecida" : "um parecido"}` : "Tenho interesse"}
           </button>
           <button className="btn" type="button" onClick={call}>Ligar</button>
         </div>
       </div>
       {toast ? <div className="toast" role="status">{toast}</div> : null}
-      {owner && !current ? <OwnerNav active="showroom" handle={dealer.handle} /> : null}
+      {owner && !current ? <OwnerNav active="showroom" label={n.name} handle={dealer.handle} /> : null}
     </>
   );
 }
