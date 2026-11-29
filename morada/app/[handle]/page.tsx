@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   const forSale = dealer.cars.filter((c) => !c.sold);
   const cover = forSale.find((c) => c.photos[0])?.photos[0];
   const n = niche(dealer.niche);
-  const description = dealer.bio || `${forSale.length} ${forSale.length === 1 ? n.one : n.many} ${n.available[1].toLowerCase()}${dealer.city ? ` em ${dealer.city}` : ""}. Veja fotos e chame no WhatsApp.`;
+  const description = dealer.bio || `${forSale.length} ${forSale.length === 1 ? n.one : n.many} ${(forSale.length === 1 ? n.available[0] : n.available[1]).toLowerCase()}${dealer.city ? ` em ${dealer.city}` : ""}. Veja fotos e chame no WhatsApp.`;
   return {
     title: `${dealer.name} · ${BRAND.name}`,
     description,
